@@ -166,15 +166,32 @@
   let advertenciaAlmacenamiento = "";
   let ultimaAdvertenciaMostrada = "";
 
+  function esRegistroConIdValido(registro) {
+    if (!registro || typeof registro !== "object" || Array.isArray(registro)) return false;
+    if (!Object.prototype.hasOwnProperty.call(registro, "id")) return false;
+    return (
+      (typeof registro.id === "string" && registro.id.trim().length > 0) ||
+      (typeof registro.id === "number" && Number.isFinite(registro.id))
+    );
+  }
+
   function esEstructuraDbValida(datos) {
     return Boolean(
       datos &&
         typeof datos === "object" &&
         !Array.isArray(datos) &&
         Array.isArray(datos.users) &&
+        datos.users.every(esRegistroConIdValido) &&
         Array.isArray(datos.products) &&
+        datos.products.every(esRegistroConIdValido) &&
         Array.isArray(datos.orders) &&
-        Array.isArray(datos.cart),
+        datos.orders.every(esRegistroConIdValido) &&
+        Array.isArray(datos.cart) &&
+        Array.isArray(datos.coupons) &&
+        Array.isArray(datos.mails) &&
+        datos.settings &&
+        typeof datos.settings === "object" &&
+        !Array.isArray(datos.settings),
     );
   }
 
@@ -222,11 +239,10 @@
       const datosCrudos = elementoSemilla ? elementoSemilla.textContent.trim() : "";
       if (datosCrudos && datosCrudos !== "null") {
         const datos = JSON.parse(datosCrudos);
-        if (datos && typeof datos === "object") {
-          db = datos;
-          save();
-          return true;
-        }
+        if (!esEstructuraDbValida(datos)) throw new SyntaxError("Estructura de datos iniciales incompleta");
+        db = datos;
+        save();
+        return true;
       }
     } catch (error) {
       reportarErrorAlmacenamiento("leer los datos iniciales", error);
@@ -2455,14 +2471,13 @@
     lector.onload = () => {
       try {
         const datos = JSON.parse(lector.result);
-        if (!datos || !Array.isArray(datos.users) || !Array.isArray(datos.products) || !Array.isArray(datos.orders))
+        if (!esEstructuraDbValida(datos))
           throw new Error("Formato inválido");
         datos.session = null;
-        datos.cart = datos.cart || [];
         datos.lock = {};
-        datos.mails = datos.mails || [];
-        datos.coupons = datos.coupons || [];
-        datos.settings = datos.settings || { checks: {} };
+        if (!datos.settings.checks || typeof datos.settings.checks !== "object" || Array.isArray(datos.settings.checks)) {
+          datos.settings.checks = {};
+        }
         db = datos;
         save();
         toast("Datos importados", "ok");

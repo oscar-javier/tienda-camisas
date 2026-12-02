@@ -4,6 +4,23 @@ const { chromium } = require("playwright");
 
 const baseUrl = process.env.QA_BASE_URL || "http://127.0.0.1:4173";
 
+async function llenarAccesoRestringido(page, email, password) {
+  const form = page.locator('form[data-form="restrictedAccess"]');
+  await form.waitFor({ state: "visible", timeout: 30000 });
+  await form.locator('input[name="email"]').fill(email);
+  await form.locator('input[name="password"]').fill(password);
+  await form.locator('button[type="submit"]').click();
+}
+
+async function importarJson(page, nombre, datos) {
+  await page.locator('input[data-in="import"]').setInputFiles({
+    name: nombre,
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(datos)),
+  });
+  await page.locator(".toast.err").filter({ hasText: "Archivo no válido" }).last().waitFor({ timeout: 10000 });
+}
+
 async function main() {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -14,9 +31,7 @@ async function main() {
     await page.goto(baseUrl + "/#tester", { waitUntil: "domcontentloaded" });
     const accessForm = page.locator('form[data-form="restrictedAccess"]');
     await accessForm.waitFor({ state: "visible", timeout: 30000 });
-    await accessForm.locator('input[name="email"]').fill("tester@estampahn.hn");
-    await accessForm.locator('input[name="password"]').fill("Tester1234!");
-    await accessForm.locator('button[type="submit"]').click();
+    await llenarAccesoRestringido(page, "tester@estampahn.hn", "Tester1234!");
 
     await page.getByRole("heading", { name: "🧪 Panel de pruebas (QA)" }).waitFor({ timeout: 30000 });
     await page.locator('button[data-act="runAll"]').click();
@@ -45,9 +60,73 @@ async function main() {
         `Expected 10 groups, 87 passing checks, and 0 failures; got ${result.groups} groups, ${result.passed} passing, ${result.failed} failures.`,
       );
     }
-    if (pageErrors.length) {
-      throw new Error("Browser page errors: " + pageErrors.join("; "));
+
+    await page.goto(baseUrl + "/#entrar", { waitUntil: "domcontentloaded" });
+    const loginForm = page.locator('form[data-form="login"]');
+    await loginForm.waitFor({ state: "visible", timeout: 30000 });
+    await loginForm.locator('input[name="email"]').fill("cliente@estampahn.hn");
+    await loginForm.locator('input[name="password"]').fill("Cliente1234!");
+    await loginForm.locator('button[type="submit"]').click();
+    await page.getByRole("heading", { name: "Hola, Cliente" }).waitFor({ timeout: 30000 });
+
+    await page.goto(baseUrl + "/#admin", { waitUntil: "domcontentloaded" });
+    await llenarAccesoRestringido(page, "cliente@estampahn.hn", "Cliente1234!");
+    await page.getByText("Acceso denegado: se requieren permisos de administrador", { exact: true }).waitFor({
+      timeout: 30000,
+    });
+    if (await page.getByRole("heading", { name: "Panel de administración" }).count()) {
+      throw new Error("A client account reached the administrator panel.");
     }
+    if (await page.evaluate(() => window.__EstampaQA.user() !== null)) {
+      throw new Error("The client session was not closed after privileged access was denied.");
+    }
+
+    await page.goto(baseUrl + "/#admin", { waitUntil: "domcontentloaded" });
+    await llenarAccesoRestringido(page, "admin@estampahn.hn", "Admin1234!");
+    await page.getByRole("heading", { name: "Panel de administración" }).waitFor({ timeout: 30000 });
+
+    await page.getByRole("button", { name: "Abrir panel QA" }).click();
+    const dbBeforeImport = await page.evaluate(() => {
+      const db = window.__EstampaQA.obtenerDb();
+      return { users: db.users.length, products: db.products.length, orders: db.orders.length };
+    });
+    const estructuraIncompleta = { users: [], products: [], orders: [], cart: [], settings: {} };
+    await importarJson(page, "faltan-arreglos.json", estructuraIncompleta);
+    await importarJson(page, "usuario-sin-id.json", {
+      ...estructuraIncompleta,
+      coupons: [],
+      mails: [],
+      users: [{}],
+    });
+    const dbAfterImport = await page.evaluate(() => {
+      const db = window.__EstampaQA.obtenerDb();
+      return { users: db.users.length, products: db.products.length, orders: db.orders.length };
+    });
+    if (JSON.stringify(dbAfterImport) !== JSON.stringify(dbBeforeImport)) {
+      throw new Error("Invalid imported JSON changed the current database.");
+    }
+
+    await page.evaluate(() => localStorage.setItem("estampa_hn_db_v1", "{corrupto"));
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForFunction(
+      () => {
+        const qa = window.__EstampaQA;
+        const db = qa && qa.obtenerDb();
+        return (
+          db &&
+          db.products.length === 16 &&
+          db.users.some((user) => user.email === "demo@estampa.hn") &&
+          document.querySelector("#main .hero")
+        );
+      },
+      null,
+      { timeout: 30000 },
+    );
+
+    if (pageErrors.length) {
+      throw new Error("Browser page errors during QA, access checks, or storage recovery: " + pageErrors.join("; "));
+    }
+    console.log("Additional E2E checks passed: client denied, admin authorized, invalid imports rejected, corrupt storage recovered.");
   } finally {
     await browser.close();
   }

@@ -123,8 +123,7 @@
     const T = qa.totals(qa.obtenerDb().cart, { u });
     const r = await qa.checkout({ contact: CONTACT, pay: PAYOK, coupon: "", redeem: 0 });
     t.ok(
-      (r.ok && u.points === T.earn && T.earn === Math.floor(T.subtotal / 10 + (T.ship ? -T.ship / 10 : 0))) ||
-        u.points === T.earn,
+      r.ok && u.points === T.earn && T.earn === Math.floor(T.subtotal / 10) && qa.verificarConsistenciaPuntos(u),
       "Compra verificada otorga " + T.earn + " pts (1 pt por L 10)",
     );
     const before = u.points;
@@ -132,7 +131,10 @@
     const T2 = qa.totals(qa.obtenerDb().cart, { u, redeem: 50 });
     const r2_ = await qa.checkout({ contact: CONTACT, pay: PAYOK, coupon: "", redeem: 50 });
     t.ok(r2_.ok && r2_.order.usedPts === 50 && r2_.order.pr === 5, "Canje de 50 pts = L 5.00 de descuento");
-    t.ok(u.points === before - 50 + T2.earn, "Saldo = anterior − canje + ganados (" + u.points + " pts)");
+    t.ok(
+      u.points === before - 50 + T2.earn && qa.verificarConsistenciaPuntos(u),
+      "Saldo e historial = anterior − canje + ganados (" + u.points + " pts)",
+    );
     t.ok(
       qa.totals(
         qa.cartLines([]).length ? [] : [{ pid: 1, color: qa.prod(1).colors[0], size: "M", design: "🦜", text: "", qty: 1 }],
@@ -143,8 +145,15 @@
     t.ok(qa.verificarConsistenciaPuntos(u), "Historial de puntos cuadra con el saldo");
     const nv = await qaUser("pts2@example.hn", false);
     qaFill(1, 8);
-    await qa.checkout({ contact: CONTACT, pay: PAYOK, coupon: "", redeem: 0 });
-    t.ok(nv.points === 0 && nv.pending > 0, "Usuario sin verificar: puntos quedan pendientes (" + nv.pending + ")");
+    const compraPendiente = await qa.checkout({ contact: CONTACT, pay: PAYOK, coupon: "", redeem: 0 });
+    t.ok(
+      compraPendiente.ok &&
+        nv.points === 0 &&
+        nv.pending === compraPendiente.order.earn &&
+        nv.pending > 0 &&
+        qa.verificarConsistenciaPuntos(nv),
+      "Usuario sin verificar: saldo, puntos pendientes e historial coinciden (" + nv.pending + ")",
+    );
     t.ok(
       qa.obtenerDb().users.some((x) => x.email === "pts@example.hn") &&
         qa.obtenerDb().users.every(qa.verificarConsistenciaPuntos),
@@ -303,7 +312,20 @@
     t.ok(s.length < 4 * 1024 * 1024, "Tamaño de datos por debajo de 4 MB (límite típico del navegador ≈ 5 MB)");
     const n = document.getElementsByTagName("*").length;
     t.ok(n < 2500, "Nodos DOM en pantalla: " + n + " (< 2,500)");
-    t.ok(qa.S.shown <= qa.obtenerDb().products.length || true, "Paginación (“Ver más”) evita pintar todo de golpe");
+    const vistaAnterior = qa.S.view;
+    try {
+      qa.S.view = "shop";
+      qa.renderAll();
+      const resultados = qa.search(qa.obtenerDb().products, qa.S.f);
+      const cantidadTarjetas = qa.$$("#grid .card").length;
+      t.ok(
+        cantidadTarjetas === Math.min(qa.S.shown, resultados.length),
+        "La cuadrícula muestra solo la página solicitada (" + cantidadTarjetas + " tarjetas)",
+      );
+    } finally {
+      qa.S.view = vistaAnterior;
+      qa.renderAll();
+    }
     const fr = await new Promise((res) => {
       let c = 0,
         st = performance.now();
@@ -367,7 +389,31 @@
     await qa.login("demo@estampa.hn", "Demo1234!");
     qa.obtenerDb().session.exp = Date.now() - 1;
     t.ok(qa.user() === null, "Sesión expirada se invalida automáticamente");
-    t.ok(!!qa.$("meta[http-equiv=Content-Security-Policy]"), "Content-Security-Policy activa (sin recursos externos)");
+    const politicaCsp = qa.$('meta[http-equiv="Content-Security-Policy"]');
+    const directivasCsp = politicaCsp
+      ? politicaCsp.content.split(";").map((directiva) => directiva.trim().split(/\s+/).filter(Boolean))
+      : [];
+    const fuentesScript = (directivasCsp.find((directiva) => directiva[0] === "script-src") || []).slice(1);
+    const origenPermitido = (urlScript) =>
+      fuentesScript.some((fuente) => {
+        if (fuente === "'self'") return urlScript.origin === window.location.origin;
+        if (/^[a-z][a-z0-9+.-]*:$/i.test(fuente)) return urlScript.protocol === fuente;
+        try {
+          return new URL(fuente).origin === urlScript.origin;
+        } catch (error) {
+          return false;
+        }
+      });
+    const scriptsExternosPermitidos =
+      fuentesScript.length > 0 &&
+      !fuentesScript.some((fuente) => ["*", "'unsafe-inline'", "'unsafe-eval'"].includes(fuente)) &&
+      [...document.querySelectorAll("script[src]")].every((script) =>
+        origenPermitido(new URL(script.src, window.location.href)),
+      );
+    t.ok(
+      Boolean(politicaCsp && fuentesScript.length && scriptsExternosPermitidos),
+      "CSP define script-src estricto y permite solo los orígenes de los scripts cargados",
+    );
     t.ok(!qa.obtenerDb().users.some((u) => u.verified && u.verify), "Códigos de verificación se eliminan tras verificar");
     t.info(
       "Aviso: es un prototipo 100% en el navegador. En producción: HTTPS, hash de contraseñas y sesiones en el servidor (cookies HttpOnly), pasarela de pago certificada PCI-DSS, rate-limit en servidor y verificación real por SMTP.",
