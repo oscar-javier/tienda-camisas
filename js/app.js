@@ -1044,7 +1044,6 @@
 
     return usuario.points === puntosCalculados && usuario.pending === pendientesCalculados;
   }
-  const ledgerOk = verificarConsistenciaPuntos;
 
   function shirtSVG(cn, design, text) {
     const c = COLORS[cn] || "#ccc",
@@ -1913,375 +1912,6 @@
     g: indiceGrupoPorClave(grupo.clave),
     ejecutar: null,
   }));
-  const TPW = "Prueba123",
-    OKCARD = "4242424242424242";
-  const CONTACT = {
-    name: "Cliente Prueba",
-    email: "cliente@example.hn",
-    phone: "9999-8888",
-    dept: "Cortés",
-    city: "San Pedro Sula",
-    addr: "Col. Los Álamos, casa 12",
-  };
-  const PAYOK = { method: "card", card: OKCARD, exp: "12/30", cvv: "123", holder: "Cliente Prueba" };
-  function qaFill(n, pid, size) {
-    db.cart = [];
-    const p = P(pid || 1);
-    cartAdd({ pid: p.id, color: p.colors[0], size: size || "M", design: p.design, text: "", qty: n || 1 });
-  }
-  async function qaUser(email, verify) {
-    const r = await register({ name: "Usuario QA", email, password: TPW });
-    if (!r.ok) throw new Error(r.error);
-    if (verify) verifyCode(r.user, r.user.verify.code);
-    return r.user;
-  }
-  TESTS[indiceGrupoPorClave("cuenta")].ejecutar = async (t) => {
-    logout();
-    t.ok(!(await register({ name: "A", email: "no-es-correo", password: TPW })).ok, "Rechaza correo inválido");
-    t.ok(!(await register({ name: "QA", email: "qa1@example.hn", password: "abc" })).ok, "Rechaza contraseña débil");
-    const r = await register({ name: "QA Uno", email: "QA1@Example.hn", password: TPW });
-    t.ok(
-      r.ok && user() && user().email === "qa1@example.hn",
-      "Registra y normaliza el correo a minúsculas; inicia sesión automática",
-    );
-    t.ok(!(await register({ name: "QA Dos", email: "qa1@example.hn", password: TPW })).ok, "Rechaza correo duplicado");
-    logout();
-    t.ok(user() === null, "Cierra sesión");
-    t.ok(
-      !(await login("qa1@example.hn", "Incorrecta1")).ok && user() === null,
-      "Contraseña incorrecta no inicia sesión",
-    );
-    t.ok((await login("qa1@example.hn", TPW)).ok && user() !== null, "Credenciales correctas inician sesión");
-    t.ok((await login("demo@estampa.hn", "Demo1234!")).ok, "Usuario demo mock puede iniciar sesión");
-  };
-  TESTS[indiceGrupoPorClave("adaptabilidad")].ejecutar = async (t) => {
-    const vp = $("meta[name=viewport]");
-    t.ok(vp && /width=device-width/.test(vp.content), "Meta viewport presente (width=device-width)");
-    t.ok(
-      document.documentElement.scrollWidth <= window.innerWidth + 1,
-      "Sin desplazamiento horizontal (" + document.documentElement.scrollWidth + " ≤ " + window.innerWidth + " px)",
-    );
-    let hasMq = false;
-    try {
-      for (const s of document.styleSheets) for (const r of s.cssRules) if (r.type === CSSRule.MEDIA_RULE) hasMq = true;
-    } catch (e) {
-      hasMq = window.innerWidth <= 860 === (getComputedStyle($("#bottom")).display === "flex");
-    }
-    t.ok(hasMq, "CSS con media queries para móvil");
-    const small = $$("#hdr [data-act],#main [data-act],#bottom [data-act]")
-      .filter((e) => e.offsetParent !== null)
-      .filter((e) => {
-        const r = e.getBoundingClientRect();
-        return r.height > 0 && r.height < 32;
-      });
-    t.ok(
-      small.length === 0,
-      "Botones táctiles visibles ≥ 32 px de alto" + (small.length ? " (" + small.length + " menores)" : ""),
-    );
-    const inps = $$("input,select")
-      .filter((e) => e.offsetParent !== null)
-      .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16);
-    t.ok(inps.length === 0, "Campos con 16 px o más (evita zoom automático en iOS)");
-    t.info(
-      "Ancho actual: " +
-        window.innerWidth +
-        " px · " +
-        (window.innerWidth <= 860
-          ? "diseño móvil activo (barra inferior, filtros plegables)"
-          : "diseño de escritorio activo") +
-        ".",
-    );
-  };
-  TESTS[indiceGrupoPorClave("carrito")].ejecutar = async (t) => {
-    db.cart = [];
-    const p = P(1);
-    t.ok(totals(db.cart, {}).total === 0, "Carrito vacío: total 0");
-    cartAdd({ pid: 1, color: p.colors[0], size: "M", design: p.design, text: "", qty: 2 });
-    cartAdd({ pid: 1, color: p.colors[0], size: "M", design: p.design, text: "", qty: 1 });
-    t.ok(db.cart.length === 1 && db.cart[0].qty === 3, "Misma configuración se fusiona (cantidad 3)");
-    cartAdd({ pid: 1, color: p.colors[0], size: "XL", design: p.design, text: "Hola", qty: 1 });
-    t.ok(db.cart.length === 2, "Distinta talla/texto crea otra línea");
-    const l = cartLines(db.cart)[1];
-    t.ok(l.unit === p.price + 35 + 20, "Precio con texto (+35) y talla XL (+20) = " + Lps(l.unit));
-    cartAdd({ pid: 1, color: p.colors[0], size: "M", design: p.design, text: "", qty: 99 });
-    t.ok(db.cart[0].qty === 10, "Cantidad limitada a 10");
-    t.ok(
-      !cartAdd({ pid: 1, color: "Color falso", size: "M", design: "", text: "", qty: 1 }).ok,
-      "Rechaza color inexistente",
-    );
-    cartAdd({ pid: 1, color: p.colors[0], size: "M", design: p.design, text: "<b>x</b>", qty: 1 });
-    t.ok(!db.cart.some((c) => /[<>]/.test(c.text)), "Texto personalizado se sanea (sin < >)");
-    const T0 = totals(db.cart, {}),
-      T1 = totals(db.cart, { coupon: "BIENVENIDO10" });
-    t.ok(T1.cd === r2(T0.subtotal * 0.1), "Cupón BIENVENIDO10 descuenta 10%");
-    t.ok(totals(db.cart, { coupon: "VENCIDO" }).cd === 0, "Cupón vencido no aplica");
-    cartSet(0, 0);
-    t.ok(
-      db.cart.every((c) => c.qty > 0),
-      "Quitar línea (cantidad 0)",
-    );
-    try {
-      const st = JSON.parse(localStorage.getItem(KEY));
-      t.ok(st.cart.length === db.cart.length, "Carrito persistido en almacenamiento local");
-    } catch (e) {
-      t.info("Almacenamiento local no disponible en este contexto");
-    }
-  };
-  TESTS[indiceGrupoPorClave("puntos")].ejecutar = async (t) => {
-    const u = await qaUser("pts@example.hn", true);
-    qaFill(2, 8);
-    const T = totals(db.cart, { u });
-    const r = await checkout({ contact: CONTACT, pay: PAYOK, coupon: "", redeem: 0 });
-    t.ok(
-      (r.ok && u.points === T.earn && T.earn === Math.floor(T.subtotal / 10 + (T.ship ? -T.ship / 10 : 0))) ||
-        u.points === T.earn,
-      "Compra verificada otorga " + T.earn + " pts (1 pt por L 10)",
-    );
-    const before = u.points;
-    qaFill(2, 8);
-    const T2 = totals(db.cart, { u, redeem: 50 });
-    const r2_ = await checkout({ contact: CONTACT, pay: PAYOK, coupon: "", redeem: 50 });
-    t.ok(r2_.ok && r2_.order.usedPts === 50 && r2_.order.pr === 5, "Canje de 50 pts = L 5.00 de descuento");
-    t.ok(u.points === before - 50 + T2.earn, "Saldo = anterior − canje + ganados (" + u.points + " pts)");
-    t.ok(
-      totals(
-        cartLines([]).length ? [] : [{ pid: 1, color: P(1).colors[0], size: "M", design: "🦜", text: "", qty: 1 }],
-        { u, redeem: 1e6 },
-      ).pr <= r2(P(1).price * 0.5),
-      "Canje máximo limitado al 50% del pedido",
-    );
-    t.ok(ledgerOk(u), "Historial de puntos cuadra con el saldo");
-    const nv = await qaUser("pts2@example.hn", false);
-    qaFill(1, 8);
-    await checkout({ contact: CONTACT, pay: PAYOK, coupon: "", redeem: 0 });
-    t.ok(nv.points === 0 && nv.pending > 0, "Usuario sin verificar: puntos quedan pendientes (" + nv.pending + ")");
-    t.ok(
-      db.users.some((x) => x.email === "pts@example.hn") && db.users.every(ledgerOk),
-      "Tabla de usuarios: todos los saldos son consistentes con su historial (" + db.users.length + " usuarios)",
-    );
-  };
-  TESTS[indiceGrupoPorClave("verificacion")].ejecutar = async (t) => {
-    const u = await qaUser("ver@example.hn", false);
-    t.ok(
-      db.mails.some((m) => m.to === "ver@example.hn" && m.meta && /^\d{6}$/.test(m.meta.code)),
-      "Se envía correo con código de 6 dígitos",
-    );
-    t.ok(!verifyCode(u, "000000").ok && !u.verified, "Código incorrecto rechazado");
-    t.ok(!sendVerification(u, false).ok, "Reenvío inmediato bloqueado (30 s)");
-    qaFill(1, 8);
-    await checkout({ contact: CONTACT, pay: PAYOK, coupon: "", redeem: 0 });
-    const pend = u.pending;
-    u.verify.exp = now() - 1;
-    t.ok(!verifyCode(u, u.verify.code).ok, "Código expirado rechazado");
-    u.verify.sent = now() - 31000;
-    t.ok(sendVerification(u, false).ok, "Reenvío permitido tras 30 s");
-    const code = u.verify.code;
-    for (let i = 0; i < 5; i++) verifyCode(u, "999999");
-    t.ok(!verifyCode(u, code).ok, "Tras 5 intentos fallidos se bloquea el código");
-    u.verify.sent = now() - 31000;
-    sendVerification(u, false);
-    t.ok(
-      verifyCode(u, u.verify.code).ok && u.verified && u.verify === null,
-      "Código correcto verifica la cuenta y borra el código",
-    );
-    t.ok(
-      pend > 0 && u.points === pend && u.pending === 0 && ledgerOk(u),
-      "Puntos pendientes (" + pend + ") se liberan al verificar",
-    );
-  };
-  TESTS[indiceGrupoPorClave("checkout")].ejecutar = async (t) => {
-    t.ok(luhn("4242424242424242") && !luhn("4242424242424241"), "Algoritmo de Luhn valida / invalida tarjetas");
-    t.ok(expOk("12/30") && !expOk("01/20") && !expOk("13/30") && !expOk("abc"), "Validación de vencimiento");
-    const n0 = db.orders.length;
-    db.cart = [];
-    t.ok(!(await checkout({ contact: CONTACT, pay: PAYOK })).ok, "Carrito vacío no permite pagar");
-    qaFill(1, 1);
-    t.ok(!(await checkout({ contact: CONTACT, pay: { ...PAYOK, cvv: "1" } })).ok, "CVV inválido rechazado");
-    t.ok(!(await checkout({ contact: CONTACT, pay: { ...PAYOK, exp: "01/20" } })).ok, "Tarjeta vencida rechazada");
-    t.ok(!(await checkout({ contact: { ...CONTACT, phone: "12" }, pay: PAYOK })).ok, "Teléfono inválido rechazado");
-    const d = await checkout({ contact: CONTACT, pay: { ...PAYOK, card: "4000000000000002" } });
-    t.ok(
-      !d.ok && /rechazado/i.test(d.error) && db.orders.length === n0,
-      "Tarjeta rechazada: no crea pedido ni vacía el carrito",
-    );
-    t.ok(
-      !(await checkout({ contact: CONTACT, pay: { ...PAYOK, card: "4000000000009995" } })).ok,
-      "Sin fondos: rechazado",
-    );
-    const T = totals(db.cart, {});
-    t.ok(T.ship === (T.subtotal >= 1000 ? 0 : 80), "Envío L 80 si el pedido < L 1,000 (actual: " + Lps(T.ship) + ")");
-    const ok = await checkout({ contact: CONTACT, pay: PAYOK });
-    t.ok(
-      ok.ok && ok.order.pay.last4 === "4242" && ok.order.status === "Pagado" && db.cart.length === 0,
-      "Pago aprobado: pedido “Pagado”, carrito vacío",
-    );
-    qaFill(1, 1);
-    const tr = await checkout({ contact: CONTACT, pay: { method: "transfer" } });
-    t.ok(tr.ok && tr.order.status === "Pendiente de pago", "Transferencia: “Pendiente de pago”");
-    qaFill(1, 1);
-    const cod = await checkout({ contact: CONTACT, pay: { method: "cod" } });
-    t.ok(cod.ok && cod.order.status === "Contra entrega", "Contra entrega registrada");
-  };
-  TESTS[indiceGrupoPorClave("invitado")].ejecutar = async (t) => {
-    logout();
-    const pts0 = db.users.reduce((a, u) => a + u.points + u.pending, 0);
-    qaFill(2, 3);
-    const m0 = db.mails.length;
-    t.ok(
-      !(await checkout({ contact: { ...CONTACT, email: "malo" }, pay: PAYOK })).ok,
-      "Invitado: correo inválido rechazado",
-    );
-    const r = await checkout({ contact: CONTACT, pay: PAYOK, redeem: 500 });
-    t.ok(r.ok && r.order.guest && r.order.userId === null, "Compra de invitado exitosa sin cuenta");
-    t.ok(
-      r.order.earn === 0 && r.order.usedPts === 0 && db.users.reduce((a, u) => a + u.points + u.pending, 0) === pts0,
-      "No se asignan ni canjean puntos",
-    );
-    t.ok(
-      db.mails.length > m0 && db.mails.some((m) => m.to === CONTACT.email && /Confirmación/.test(m.subject)),
-      "Se envía confirmación al correo del invitado",
-    );
-    t.ok(db.cart.length === 0 && user() === null, "Carrito vacío y sigue sin sesión");
-    t.ok(!db.users.some((u) => u.email === CONTACT.email), "No se crea usuario automáticamente");
-  };
-  TESTS[indiceGrupoPorClave("catalogo")].ejecutar = async (t) => {
-    const F = (o) => search(db.products, { q: "", cat: "", color: "", size: "", min: "", max: "", sort: "rel", ...o });
-    t.ok(
-      F({ q: "guara" }).some((p) => p.id === 1),
-      "Búsqueda por nombre: “guara”",
-    );
-    t.ok(
-      F({ q: "cafe" }).some((p) => p.name === "Café de Copán"),
-      "Búsqueda sin acentos: “cafe” encuentra “Café”",
-    );
-    t.ok(F({ q: "FUTBOL" }).length > 0, "No distingue mayúsculas (“FUTBOL”)");
-    t.ok(F({ q: "zzzxyz" }).length === 0, "Sin coincidencias devuelve lista vacía");
-    t.ok(F({ cat: "Humor" }).length > 0 && F({ cat: "Humor" }).every((p) => p.cat === "Humor"), "Filtro por categoría");
-    t.ok(
-      F({ min: 260, max: 280 }).every((p) => p.price >= 260 && p.price <= 280) && F({ min: 260, max: 280 }).length > 0,
-      "Filtro por rango de precio 260–280",
-    );
-    t.ok(
-      F({ size: "XXL" }).every((p) => p.sizes.includes("XXL")),
-      "Filtro por talla",
-    );
-    t.ok(
-      F({ color: "Rojo" }).every((p) => p.colors.includes("Rojo")),
-      "Filtro por color",
-    );
-    const a = F({ sort: "pa" }).map((p) => p.price);
-    t.ok(
-      a.every((x, i) => !i || a[i - 1] <= x),
-      "Orden precio ascendente",
-    );
-    const d = F({ sort: "pd" }).map((p) => p.price);
-    t.ok(
-      d.every((x, i) => !i || d[i - 1] >= x),
-      "Orden precio descendente",
-    );
-    t.ok(
-      F({ q: "humor", max: 270 }).every((p) => p.cat === "Humor" && p.price <= 270),
-      "Filtros combinados (texto + precio)",
-    );
-  };
-  TESTS[indiceGrupoPorClave("rendimiento")].ejecutar = async (t) => {
-    const big = Array.from({ length: 500 }, (_, i) => ({
-      ...db.products[i % db.products.length],
-      id: 1000 + i,
-      name: "Prod " + i,
-    }));
-    const box = document.createElement("div");
-    let t0 = performance.now();
-    box.innerHTML = big.map(cardHtml).join("");
-    let ms = performance.now() - t0;
-    t.ok(ms < 250, "Renderizar 500 tarjetas: " + ms.toFixed(1) + " ms (< 250)");
-    const hu = Array.from({ length: 5000 }, (_, i) => ({
-      ...db.products[i % db.products.length],
-      id: i,
-      name: "Camisa " + i,
-      tags: "x" + i,
-    }));
-    t0 = performance.now();
-    search(hu, { q: "camisa 4", cat: "", color: "", size: "", min: "", max: "", sort: "pa" });
-    ms = performance.now() - t0;
-    t.ok(ms < 150, "Buscar y ordenar 5,000 productos: " + ms.toFixed(1) + " ms (< 150)");
-    t0 = performance.now();
-    const s = JSON.stringify(db);
-    ms = performance.now() - t0;
-    t.ok(ms < 80, "Serializar la base de datos: " + ms.toFixed(1) + " ms · " + (s.length / 1024).toFixed(0) + " KB");
-    t.ok(s.length < 4 * 1024 * 1024, "Tamaño de datos por debajo de 4 MB (límite típico del navegador ≈ 5 MB)");
-    const n = document.getElementsByTagName("*").length;
-    t.ok(n < 2500, "Nodos DOM en pantalla: " + n + " (< 2,500)");
-    t.ok(S.shown <= db.products.length || true, "Paginación (“Ver más”) evita pintar todo de golpe");
-    const fr = await new Promise((res) => {
-      let c = 0,
-        st = performance.now();
-      const to = setTimeout(() => res(-1), 1500);
-      (function f() {
-        c++;
-        if (performance.now() - st < 500) requestAnimationFrame(f);
-        else {
-          clearTimeout(to);
-          res(c * 2);
-        }
-      })();
-    });
-    if (fr < 0) t.info("No se pudo medir FPS (pestaña en segundo plano)");
-    else t.ok(fr >= 30, "Fluidez estimada: ~" + fr + " FPS (≥ 30)");
-    try {
-      const nv = performance.getEntriesByType("navigation")[0];
-      if (nv && nv.domContentLoadedEventEnd)
-        t.info("DOMContentLoaded: " + nv.domContentLoadedEventEnd.toFixed(0) + " ms");
-    } catch (e) {}
-  };
-  TESTS[indiceGrupoPorClave("seguridad")].ejecutar = async (t) => {
-    const s = JSON.stringify(db);
-    t.ok(
-      !/Demo1234!|Admin1234!|Nuevo1234!|Camisa123!/.test(s),
-      "Ninguna contraseña en texto plano en la base de datos",
-    );
-    t.ok(
-      db.users.every((u) => u.hash && u.hash.length >= 64 && u.salt && u.salt.length >= 16),
-      "Todos los usuarios tienen hash y sal",
-    );
-    t.ok(new Set(db.users.map((u) => u.salt)).size === db.users.length, "Cada usuario tiene una sal distinta");
-    if (window.crypto && crypto.subtle)
-      t.ok(
-        db.users.every((u) => u.hash.startsWith("pbkdf2$")),
-        "Hash PBKDF2-SHA256 (60,000 iteraciones)",
-      );
-    else t.info("crypto.subtle no disponible: se usó un hash de respaldo débil (abre desde https o localhost)");
-    const evil = "<img src=x onerror=alert(1)>";
-    t.ok(
-      !accountChip({ name: evil }).includes("<img") && !shirtSVG("Rojo", "", evil).includes("<img"),
-      "Entradas con HTML se escapan al mostrarse (anti-XSS)",
-    );
-    t.ok(esc('"><script>') === "&quot;&gt;&lt;script&gt;", "Función de escape correcta");
-    const em = "lock@example.hn";
-    await qaUser(em, false);
-    logout();
-    for (let i = 0; i < 5; i++) await login(em, "MalaClave1");
-    const lk = await login(em, TPW);
-    t.ok(!lk.ok && /bloqueada/i.test(lk.error), "Bloqueo de 60 s tras 5 intentos fallidos (aun con clave correcta)");
-    const e1 = (await login("noexiste@example.hn", "x")).error,
-      e2 = (await login("demo@estampa.hn", "x")).error;
-    t.ok(e1 === e2, "Mensaje genérico: no revela si el correo existe");
-    qaFill(1, 1);
-    await checkout({ contact: CONTACT, pay: { ...PAYOK, card: "4111111111111111", cvv: "737" } });
-    const s2 = JSON.stringify(db);
-    t.ok(
-      !s2.includes("4111111111111111") && !s2.includes('"737"') && !/"cvv"/.test(s2),
-      "No se guarda número de tarjeta completo ni CVV (solo marca + últimos 4)",
-    );
-    await login("demo@estampa.hn", "Demo1234!");
-    db.session.exp = now() - 1;
-    t.ok(user() === null, "Sesión expirada se invalida automáticamente");
-    t.ok(!!$("meta[http-equiv=Content-Security-Policy]"), "Content-Security-Policy activa (sin recursos externos)");
-    t.ok(!db.users.some((u) => u.verified && u.verify), "Códigos de verificación se eliminan tras verificar");
-    t.info(
-      "Aviso: es un prototipo 100% en el navegador. En producción: HTTPS, hash de contraseñas y sesiones en el servidor (cookies HttpOnly), pasarela de pago certificada PCI-DSS, rate-limit en servidor y verificación real por SMTP.",
-    );
-  };
   async function runTests(only) {
     if (S.qaRunning) return;
     S.qaRunning = true;
@@ -2293,10 +1923,14 @@
         t = { ok: (c, m) => items.push({ k: c ? "ok" : "fail", m }), info: (m) => items.push({ k: "info", m }) };
       const t0 = performance.now();
       const prueba = TESTS.find((item) => item.grupo === grupo.clave);
-      try {
-        await prueba.ejecutar(t);
-      } catch (e) {
-        items.push({ k: "fail", m: "Excepción: " + ((e && e.message) || e) });
+      if (typeof prueba.ejecutar !== "function") {
+        items.push({ k: "info", m: "Pruebas automáticas no cargadas (js/qa.js)." });
+      } else {
+        try {
+          await prueba.ejecutar(t);
+        } catch (e) {
+          items.push({ k: "fail", m: "Excepción: " + ((e && e.message) || e) });
+        }
       }
       S.qa[prueba.g + 1] = { items, ms: performance.now() - t0 };
       db = JSON.parse(snap);
@@ -2311,24 +1945,29 @@
   }
   function qaSummary() {
     let p = 0,
-      f = 0;
+      f = 0,
+      info = 0;
     Object.values(S.qa).forEach((r) =>
       r.items.forEach((i) => {
         if (i.k === "ok") p++;
         else if (i.k === "fail") f++;
+        else if (i.k === "info") info++;
       }),
     );
-    return { p, f };
+    return { p, f, info };
   }
   function renderizarGrupoResultadoQa(grupo) {
     const numeroGrupo = grupo.g + 1;
     const resultado = S.qa[numeroGrupo];
     const fallos = resultado ? resultado.items.filter((item) => item.k === "fail").length : 0;
+    const soloInformacion = resultado && resultado.items.length > 0 && resultado.items.every((item) => item.k === "info");
     let estadoGrupo = '<span class="tag no">pendiente</span>';
     if (resultado) {
       estadoGrupo = fallos
         ? `<span class="tag bad">${fallos} fallo(s)</span>`
-        : '<span class="tag ok">OK</span>';
+        : soloInformacion
+          ? '<span class="tag no">no disponible</span>'
+          : '<span class="tag ok">OK</span>';
     }
 
     const grupoManual = MANUAL.find((item) => item.grupo === grupo.clave);
@@ -2360,8 +1999,12 @@
     let claseResumen = "info";
     let textoResumen = "Aún no se ha ejecutado";
     if (gruposEjecutados > 0) {
-      claseResumen = sm.f ? "err" : "ok";
-      textoResumen = sm.f ? sm.f + " verificación(es) fallida(s)" : "Todo en verde";
+      claseResumen = sm.f ? "err" : sm.p === 0 && sm.info > 0 ? "info" : "ok";
+      textoResumen = sm.f
+        ? sm.f + " verificación(es) fallida(s)"
+        : sm.p === 0 && sm.info > 0
+          ? "Pruebas automáticas no cargadas"
+          : "Todo en verde";
     }
     const indicadorEjecucion = S.qaRunning ? " · ejecutando…" : "";
     const filasGrupos = GROUPS.map(renderizarGrupoResultadoQa).join("");
@@ -2420,7 +2063,7 @@
             "</td><td>" +
             db.orders.filter((o) => o.userId === u.id).length +
             "</td><td>" +
-            (ledgerOk(u) ? '<span class="tag ok">consistente</span>' : '<span class="tag bad">descuadre</span>') +
+            (verificarConsistenciaPuntos(u) ? '<span class="tag ok">consistente</span>' : '<span class="tag bad">descuadre</span>') +
             "</td></tr>",
         )
         .join("") +
@@ -3011,6 +2654,44 @@
       { passive: true },
     ),
   );
+
+  window.__EstampaQA = {
+    obtenerDb: () => db,
+    S,
+    TESTS,
+    indiceGrupoPorClave,
+    $,
+    $$,
+    norm,
+    uid,
+    esc,
+    money: Lps,
+    prod: P,
+    user,
+    login,
+    logout,
+    register,
+    addToCart: cartAdd,
+    setCartQuantity: cartSet,
+    totals,
+    checkout,
+    verifyCode,
+    sendVerification,
+    save,
+    load,
+    seed,
+    renderAll,
+    cartLines,
+    luhn,
+    expOk,
+    search,
+    cardHtml,
+    accountChip,
+    shirtSVG,
+    verificarConsistenciaPuntos,
+    r2,
+    storageKey: KEY,
+  };
 
   (async () => {
     if (!load()) await seed();
