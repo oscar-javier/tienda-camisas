@@ -285,6 +285,11 @@
   const CIUDADES_DEMO = ["San Pedro Sula", "Tegucigalpa", "La Ceiba", "Choloma", "Comayagua"];
   const COLONIAS_DEMO = ["Las Brisas", "El Prado", "Los Álamos", "Kennedy"];
   const TEXTOS_CAMISA_DEMO = ["Papá", "Team HN", "Catracho", "Los Pibes"];
+  const CUENTAS_BASE = [
+    ["Cliente", "cliente@estampahn.hn", "Cliente1234!", "cliente"],
+    ["Tester QA", "tester@estampahn.hn", "Tester1234!", "tester"],
+    ["Administrador", "admin@estampahn.hn", "Admin1234!", "admin"],
+  ];
 
   async function crearUsuarioSemilla(nombre, correo, clave, verificado, rol = "cliente") {
     const salt = rndHex(16);
@@ -304,6 +309,28 @@
     };
     db.users.push(usuario);
     return usuario;
+  }
+
+  async function sincronizarCuentasBase() {
+    db.users = Array.isArray(db.users) ? db.users : [];
+    let seModificaronCuentas = false;
+    for (const [nombre, correo, clave, rol] of CUENTAS_BASE) {
+      const usuarioExistente = db.users.find(
+        (usuario) => String(usuario.email || "").trim().toLowerCase() === correo,
+      );
+      if (!usuarioExistente) {
+        await crearUsuarioSemilla(nombre, correo, clave, true, rol);
+        seModificaronCuentas = true;
+      } else if (rol === "tester" && usuarioExistente.role === rol) {
+        const hashClaveAnterior = await hashPw("Camisa123!", usuarioExistente.salt);
+        if (usuarioExistente.hash === hashClaveAnterior) {
+          usuarioExistente.salt = rndHex(16);
+          usuarioExistente.hash = await hashPw(clave, usuarioExistente.salt);
+          seModificaronCuentas = true;
+        }
+      }
+    }
+    if (seModificaronCuentas) save();
   }
 
   function generarPedidosIniciales(usuariosCompra, generadorAleatorio) {
@@ -394,8 +421,9 @@
     ];
 
     const demo = await crearUsuarioSemilla("Oscar Demo", "demo@estampa.hn", "Demo1234!", true);
-    await crearUsuarioSemilla("Tester QA", "tester@estampahn.hn", "Camisa123!", true, "tester");
-    await crearUsuarioSemilla("Admin Tienda", "admin@estampa.hn", "Admin1234!", true, "admin");
+    for (const [nombre, correo, clave, rol] of CUENTAS_BASE) {
+      await crearUsuarioSemilla(nombre, correo, clave, true, rol);
+    }
     const nuevo = await crearUsuarioSemilla("Nuevo Sin Verificar", "nuevo@estampa.hn", "Nuevo1234!", false);
 
     const usuariosMock = [];
@@ -1068,7 +1096,7 @@
       '<nav class="dnav fila-flex-wrap"><button class="btn" data-act="nav" data-v="shop">Tienda</button>' +
       enlaceQa +
       '<button class="btn" data-act="nav" data-v="account">' +
-      (usuario ? accountChip(usuario) : "Entrar") +
+      (usuario ? accountChip(usuario) : "Cuenta") +
       "</button></nav>"
     );
   }
@@ -2323,7 +2351,7 @@
     const herramientasAdministrativas = esAdministrador(u)
       ? '<div class="panel" style="margin-top:16px"><h3>Usuarios y puntos</h3><div class="tabla-scroll" id="qaUsers"></div></div>' +
         '<div class="panel"><h3>Datos guardados</h3><p class="sm mut" id="qaData"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="saveHtml">💾 Descargar HTML con los datos actuales</button><button class="btn" data-act="exportJson">Exportar JSON</button><label class="btn" style="margin:0;cursor:pointer">Importar JSON<input type="file" accept="application/json" data-in="import" style="display:none"></label><button class="btn" data-act="reset" style="border-color:var(--err);color:var(--err)">Restablecer datos mock</button></div><p class="sm mut">Los datos viven en el almacenamiento del navegador y además se incrustan dentro del HTML al descargarlo: ese archivo arranca ya con todo lo que registraste.</p></div>' +
-        '<div class="panel"><h3>Cuentas y tarjetas de prueba</h3><div class="scroll"><table class="tbl"><tr><th>Rol</th><th>Correo</th><th>Contraseña</th></tr><tr><td>Cliente verificado</td><td>demo@estampa.hn</td><td>Demo1234!</td></tr><tr><td>Sin verificar</td><td>nuevo@estampa.hn</td><td>Nuevo1234!</td></tr><tr><td>Admin</td><td>admin@estampa.hn</td><td>Admin1234!</td></tr><tr><td>Otros mock</td><td>carlos@example.hn, maria@example.hn…</td><td>Camisa123!</td></tr></table></div><p class="sm mut">Cupones: BIENVENIDO10 (10%), CATRACHO15 (15%). Tarjetas: 4242 4242 4242 4242 aprueba, 4000 0000 0000 0002 rechaza, 4000 0000 0000 9995 sin fondos.</p></div>'
+        '<div class="panel"><h3>Cuentas y tarjetas de prueba</h3><div class="scroll"><table class="tbl"><tr><th>Rol</th><th>Correo</th><th>Contraseña</th></tr><tr><td>Demo (pruebas automáticas)</td><td>demo@estampa.hn</td><td>Demo1234!</td></tr><tr><td>Cliente</td><td>cliente@estampahn.hn</td><td>Cliente1234!</td></tr><tr><td>Tester QA</td><td>tester@estampahn.hn</td><td>Tester1234!</td></tr><tr><td>Administrador</td><td>admin@estampahn.hn</td><td>Admin1234!</td></tr><tr><td>Sin verificar</td><td>nuevo@estampa.hn</td><td>Nuevo1234!</td></tr><tr><td>Otros mock</td><td>carlos@example.hn, maria@example.hn…</td><td>Camisa123!</td></tr></table></div><p class="sm mut">Cupones: BIENVENIDO10 (10%), CATRACHO15 (15%). Tarjetas: 4242 4242 4242 4242 aprueba, 4000 0000 0000 0002 rechaza, 4000 0000 0000 9995 sin fondos.</p></div>'
       : "";
     return (
       '<h2 style="margin-top:20px">🧪 Panel de pruebas (QA)</h2><p class="mut">Las pruebas automáticas se ejecutan sobre una copia: al terminar, tus datos reales se restauran.</p>' +
@@ -2955,6 +2983,7 @@
 
   (async () => {
     if (!load()) await seed();
+    await sincronizarCuentasBase();
     db.settings = db.settings || { checks: {} };
     db.settings.checks = db.settings.checks || {};
     db.lock = db.lock || {};
