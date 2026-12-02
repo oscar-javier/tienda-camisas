@@ -1,15 +1,11 @@
--- ==========================================
--- 1. TABLA DE PERFILES Y ROLES (profiles)
--- ==========================================
 CREATE TABLE public.profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   email TEXT NOT NULL,
   full_name TEXT,
-  role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin')),
+  role TEXT NOT NULL DEFAULT 'cliente' CHECK (role IN ('cliente', 'tester', 'admin')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Trigger automático: cada vez que se registra un usuario en Auth, se crea su perfil
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -18,19 +14,30 @@ BEGIN
     NEW.id,
     NEW.email,
     COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1)),
-    'customer'
+    'cliente'
   );
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- ==========================================
--- 2. TABLA DE PRODUCTOS / CAMISAS (products)
--- ==========================================
+CREATE OR REPLACE FUNCTION public.bloquear_cambio_rol_propio()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF NEW.role IS DISTINCT FROM OLD.role AND auth.uid() IS NOT NULL AND NOT public.is_admin() THEN
+    RAISE EXCEPTION 'No tienes permisos para modificar el rol de usuario';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+CREATE TRIGGER on_profile_prevent_role_escalation
+  BEFORE UPDATE ON public.profiles
+  FOR EACH ROW EXECUTE FUNCTION public.bloquear_cambio_rol_propio();
+
 CREATE TABLE public.products (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
@@ -44,9 +51,6 @@ CREATE TABLE public.products (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- ==========================================
--- 3. TABLAS DE PEDIDOS (orders y order_items)
--- ==========================================
 CREATE TABLE public.orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -67,33 +71,36 @@ CREATE TABLE public.order_items (
   unit_price NUMERIC(10, 2) NOT NULL CHECK (unit_price >= 0)
 );
 
--- ==========================================
--- 4. SEGURIDAD ROW LEVEL SECURITY (RLS)
--- ==========================================
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 
--- Función auxiliar para validar si el usuario actual es admin
 CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS BOOLEAN AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.profiles
     WHERE id = auth.uid() AND role = 'admin'
   );
-$$ LANGUAGE sql SECURITY DEFINER STABLE;
+$$ LANGUAGE sql SECURITY DEFINER STABLE SET search_path = public;
 
--- Políticas para PROFILES
 CREATE POLICY "Usuarios ven su propio perfil y admin ve todos"
   ON public.profiles FOR SELECT
   USING (auth.uid() = id OR public.is_admin());
 
-CREATE POLICY "Usuarios editan su propio perfil"
+CREATE POLICY "Usuarios editan su propio perfil sin cambiar rol"
   ON public.profiles FOR UPDATE
-  USING (auth.uid() = id);
+  USING (auth.uid() = id)
+  WITH CHECK (
+    auth.uid() = id
+    AND role = (SELECT p.role FROM public.profiles p WHERE p.id = auth.uid())
+  );
 
--- Políticas para PRODUCTS
+CREATE POLICY "Solo admin gestiona perfiles y roles"
+  ON public.profiles FOR UPDATE
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
 CREATE POLICY "Cualquiera puede ver productos activos"
   ON public.products FOR SELECT
   USING (active = TRUE OR public.is_admin());
@@ -110,7 +117,6 @@ CREATE POLICY "Solo admin elimina productos"
   ON public.products FOR DELETE
   USING (public.is_admin());
 
--- Políticas para ORDERS
 CREATE POLICY "Cliente ve sus pedidos y admin ve todos"
   ON public.orders FOR SELECT
   USING (auth.uid() = user_id OR public.is_admin());
@@ -123,7 +129,6 @@ CREATE POLICY "Solo admin actualiza estado de pedidos"
   ON public.orders FOR UPDATE
   USING (public.is_admin());
 
--- Políticas para ORDER_ITEMS
 CREATE POLICY "Ver detalles de pedidos permitidos"
   ON public.order_items FOR SELECT
   USING (
