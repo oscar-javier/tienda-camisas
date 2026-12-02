@@ -510,6 +510,7 @@
         Array.isArray(producto.sizes) &&
         producto.sizes.length > 0 &&
         producto.sizes.every((size) => typeof size === "string") &&
+        (producto.image_url == null || typeof producto.image_url === "string") &&
         typeof producto.active === "boolean",
     );
   }
@@ -534,6 +535,10 @@
         price: Number(productoRemoto.price),
         stock: Number(productoRemoto.stock),
         sizes: productoRemoto.sizes.slice(),
+        image_url:
+          typeof productoRemoto.image_url === "string" && productoRemoto.image_url.trim()
+            ? productoRemoto.image_url.trim()
+            : (productoLocal && productoLocal.image_url) || "",
         active: productoRemoto.active,
         colors:
           productoLocal && Array.isArray(productoLocal.colors) && productoLocal.colors.length
@@ -574,7 +579,7 @@
     }
   }
 
-  function sincronizarProductoSupabaseEnSegundoPlano(producto) {
+  async function sincronizarProductoSupabaseEnSegundoPlano(producto, archivoImagen) {
     const api = window.EstampaSupabase;
     if (
       !api ||
@@ -585,38 +590,52 @@
       return;
     }
 
-    Promise.resolve()
-      .then(() => api.guardarProducto(producto))
-      .then((resultado) => {
-        if (!resultado || !resultado.ok) {
-          if (resultado && resultado.localOnly) return;
-          const detalle = resultado && resultado.error ? resultado.error : "respuesta inválida";
-          console.warn("[EstampaHN] El producto quedó local; Supabase no confirmó el guardado:", detalle);
-          toast("Guardado localmente; Supabase no sincronizó: " + detalle, "warn");
+    try {
+      if (archivoImagen && typeof api.subirImagenProducto === "function") {
+        const resImg = await api.subirImagenProducto(archivoImagen);
+        if (resImg && resImg.ok && resImg.url) {
+          producto.image_url = resImg.url;
+          save();
+          renderAll();
+        } else if (resImg && !resImg.localOnly) {
+          toast("Imagen no subida: " + (resImg.error || "error de almacenamiento"), "warn");
+        }
+      }
+
+      const resultado = await api.guardarProducto(producto);
+      if (!resultado || !resultado.ok) {
+        if (resultado && resultado.localOnly) {
+          toast("Sin sesión activa en Supabase: cierra sesión y vuelve a entrar en #admin.", "warn");
           return;
         }
+        const detalle = resultado && resultado.error ? resultado.error : "respuesta inválida";
+        console.warn("[EstampaHN] El producto quedó local; Supabase no confirmó el guardado:", detalle);
+        toast("Guardado localmente; Supabase no sincronizó: " + detalle, "warn");
+        return;
+      }
 
-        const productoActual = P(producto.id);
-        if (productoActual && resultado.data && resultado.data.id) {
-          productoActual.supabaseId = String(resultado.data.id);
-          save();
-        }
-        toast("Producto sincronizado con Supabase", "ok");
-      })
-      .catch((error) => {
-        console.warn("[EstampaHN] El producto quedó local; no se pudo conectar con Supabase:", error);
-        toast("Guardado localmente; no se pudo conectar con Supabase.", "warn");
-      });
+      const productoActual = P(producto.id);
+      if (productoActual && resultado.data && resultado.data.id) {
+        productoActual.supabaseId = String(resultado.data.id);
+        if (resultado.data.image_url) productoActual.image_url = resultado.data.image_url;
+        save();
+        renderAll();
+      }
+      toast("Cambios guardados en Supabase", "ok");
+    } catch (error) {
+      console.warn("[EstampaHN] El producto quedó local; no se pudo conectar con Supabase:", error);
+      toast("Guardado localmente; no se pudo conectar con Supabase.", "warn");
+    }
   }
 
-  function guardarProductoLocal(producto) {
+  function guardarProductoLocal(producto, archivoImagen) {
     const guardado = save();
     renderAll();
     toast(
       guardado ? "Producto guardado localmente" : "Producto actualizado, pero no se pudo guardar localmente.",
       guardado ? "ok" : "warn",
     );
-    sincronizarProductoSupabaseEnSegundoPlano(producto);
+    sincronizarProductoSupabaseEnSegundoPlano(producto, archivoImagen);
   }
   const user = () => {
     const s = db.session;
@@ -755,21 +774,20 @@
     save();
     const apiSupabase = window.EstampaSupabase;
     if (!S.qaRunning && apiSupabase && typeof apiSupabase.iniciarSesion === "function") {
-      Promise.resolve()
-        .then(() => apiSupabase.iniciarSesion(email, String(password || "")))
-        .catch((error) => console.warn("[EstampaHN] No se pudo iniciar sesión en Supabase:", error));
+      const resAuth = await apiSupabase.iniciarSesion(u.email, password);
+      if ((!resAuth || !resAuth.ok) && esAdministrador(u)) {
+        const detalle = resAuth && resAuth.error ? resAuth.error : "sin respuesta";
+        toast("Sesión local activa, pero Supabase Auth falló: " + detalle, "warn");
+      }
     }
     return { ok: true, user: u };
   }
   function logout() {
+    if (!S.qaRunning && window.EstampaSupabase && typeof window.EstampaSupabase.cerrarSesion === "function") {
+      window.EstampaSupabase.cerrarSesion();
+    }
     db.session = null;
     save();
-    const apiSupabase = window.EstampaSupabase;
-    if (!S.qaRunning && apiSupabase && typeof apiSupabase.cerrarSesion === "function") {
-      Promise.resolve()
-        .then(() => apiSupabase.cerrarSesion())
-        .catch((error) => console.warn("[EstampaHN] No se pudo cerrar sesión en Supabase:", error));
-    }
   }
   const cleanText = (t) =>
     String(t || "")
@@ -1444,7 +1462,13 @@
       '" aria-label="Personalizar ' +
       esc(p.name) +
       '">' +
-      shirtSVG(p.colors[0], p.design, "") +
+      (p.image_url
+        ? '<img src="' +
+          esc(p.image_url) +
+          '" alt="' +
+          esc(p.name) +
+          '" style="width:100%;height:160px;object-fit:cover;border-radius:10px">'
+        : shirtSVG(p.colors[0], p.design, "")) +
       '</button><div class="cinfo"><h3>' +
       esc(p.name) +
       '</h3><div class="meta">' +
@@ -1724,11 +1748,21 @@
         return (
           '<tr data-product-row data-id="' +
           id +
-          '"><td><b>' +
+          '"><td>' +
+          (producto.image_url
+            ? '<img src="' +
+              esc(producto.image_url) +
+              '" alt="' +
+              esc(producto.name) +
+              '" style="width:56px;height:56px;object-fit:cover;border-radius:6px">'
+            : "") +
+          '<b>' +
           esc(producto.name) +
           '</b><div class="mut sm">' +
           esc(producto.cat) +
-          '</div></td><td><input type="number" name="price" min="1" step="0.01" required value="' +
+          '</div><input type="file" name="image" accept="image/png,image/jpeg,image/webp" aria-label="Imagen de ' +
+          esc(producto.name) +
+          '"></td><td><input type="number" name="price" min="1" step="0.01" required value="' +
           esc(producto.price) +
           '" aria-label="Precio de ' +
           esc(producto.name) +
@@ -1738,7 +1772,9 @@
           esc(producto.name) +
           '"></td><td><button type="button" class="btn sm pri" data-act="saveProduct" data-id="' +
           id +
-          '">Guardar</button></td></tr>'
+          '">Guardar</button> <button type="button" class="btn sm" data-act="deleteProduct" data-id="' +
+          id +
+          '">Eliminar</button></td></tr>'
         );
       })
       .join("");
@@ -1753,6 +1789,7 @@
       '<div><label for="newProductPrice">Precio (L.)</label><input id="newProductPrice" name="price" type="number" min="1" step="0.01" required></div>' +
       '<div><label for="newProductStock">Stock</label><input id="newProductStock" name="stock" type="number" min="0" step="1" required></div>' +
       '<div><label for="newProductDesign">Icono/diseño</label><input id="newProductDesign" name="design" maxlength="12" placeholder="Ej. 🦜"></div>' +
+      '<div><label for="newProductImage">Imagen</label><input id="newProductImage" name="image" type="file" accept="image/png,image/jpeg,image/webp"></div>' +
       '</div><button type="submit" class="btn pri" style="margin-top:12px">Agregar camisa</button></form>' +
       '<div class="tabla-scroll" style="margin-top:16px"><table class="tbl"><thead><tr><th>Camisa</th><th>Precio (L.)</th><th>Stock</th><th>Acción</th></tr></thead><tbody>' +
       filasProductos +
@@ -1852,6 +1889,8 @@
     const name = String(datos.get("name") || "").trim();
     const category = String(datos.get("category") || "").trim();
     const design = String(datos.get("design") || "").trim();
+    const inputImagen = formulario.querySelector('input[name="image"]');
+    const archivoImagen = inputImagen && inputImagen.files ? inputImagen.files[0] : null;
     const valores = validarPrecioYStock(datos.get("price"), datos.get("stock"));
     if (name.length < 2 || name.length > 80) {
       toast("El nombre debe tener entre 2 y 80 caracteres.", "err");
@@ -1888,7 +1927,7 @@
       active: true,
     };
     db.products.push(producto);
-    guardarProductoLocal(producto);
+    guardarProductoLocal(producto, archivoImagen);
   }
 
   function guardarPrecioStockProducto(elemento) {
@@ -1905,6 +1944,8 @@
     }
     const precio = fila.querySelector('input[name="price"]');
     const stock = fila.querySelector('input[name="stock"]');
+    const inputImagen = fila.querySelector('input[name="image"]');
+    const archivoImagen = inputImagen && inputImagen.files ? inputImagen.files[0] : null;
     const valores = validarPrecioYStock(precio && precio.value, stock && stock.value);
     if (!valores.ok) {
       toast(valores.error, "err");
@@ -1913,7 +1954,49 @@
 
     producto.price = valores.precio;
     producto.stock = valores.stock;
-    guardarProductoLocal(producto);
+    guardarProductoLocal(producto, archivoImagen);
+  }
+
+  function eliminarProductoCatalogo(elemento) {
+    if (!esAdministrador(user())) {
+      toast("Acceso restringido a administradores", "err");
+      return;
+    }
+
+    const idProducto = elemento.dataset.id;
+    const indice = db.products.findIndex((producto) => String(producto.id) === String(idProducto));
+    if (indice === -1) {
+      toast("No se encontró el producto seleccionado.", "err");
+      return;
+    }
+
+    const [eliminado] = db.products.splice(indice, 1);
+    db.cart = db.cart.filter((item) => String(item.pid) !== String(idProducto));
+    save();
+    renderAll();
+    toast("Producto eliminado localmente", "ok");
+
+    const api = window.EstampaSupabase;
+    if (api && typeof api.disponible === "function" && api.disponible() && typeof api.eliminarProducto === "function") {
+      Promise.resolve()
+        .then(() => api.eliminarProducto(eliminado))
+        .then((res) => {
+          if (res && res.ok) {
+            toast("Producto eliminado de Supabase", "ok");
+          } else if (res && res.localOnly) {
+            toast("Eliminado localmente (sin sesión activa en Supabase)", "warn");
+          } else {
+            toast(
+              "Eliminado localmente; Supabase no confirmó: " + (res && res.error ? res.error : ""),
+              "warn",
+            );
+          }
+        })
+        .catch((error) => {
+          console.warn("[EstampaHN] El producto quedó eliminado localmente; Supabase no confirmó:", error);
+          toast("Eliminado localmente; Supabase no confirmó el borrado.", "warn");
+        });
+    }
   }
 
   function renderizarFilaResumen(etiqueta, valor, claseExtra) {
@@ -2624,6 +2707,7 @@
 
   const ACCIONES_ADMIN = {
     saveProduct: (el) => guardarPrecioStockProducto(el),
+    deleteProduct: (el) => eliminarProductoCatalogo(el),
   };
 
   const ACT = {

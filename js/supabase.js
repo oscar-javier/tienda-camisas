@@ -3,6 +3,9 @@
 
   const SUPABASE_URL = "https://yglnbiklmdhexpczewwv.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_RwO07Eu5T9_MK70rV0AUcA_5OzV9xKX";
+  const BUCKET_PRODUCTOS = "productos";
+  const TIPOS_IMAGEN_PERMITIDOS = ["image/png", "image/jpeg", "image/webp"];
+  const MAX_TAMANO_IMAGEN = 5 * 1024 * 1024;
 
   let cliente = null;
   try {
@@ -19,13 +22,16 @@
       return Boolean(cliente);
     },
     async iniciarSesion(email, password) {
-      if (!cliente) return false;
+      if (!cliente) return { ok: false, error: "Cliente Supabase no disponible" };
       try {
         const { error } = await cliente.auth.signInWithPassword({ email, password });
-        return !error;
+        if (error) {
+          console.warn("[EstampaHN] Error en Supabase Auth:", error.message);
+          return { ok: false, error: error.message };
+        }
+        return { ok: true };
       } catch (error) {
-        console.warn("[EstampaHN] No se pudo iniciar sesión en Supabase:", error);
-        return false;
+        return { ok: false, error: error && error.message ? error.message : "Error de red" };
       }
     },
     async cerrarSesion() {
@@ -42,7 +48,7 @@
       try {
         const { data, error } = await cliente
           .from("products")
-          .select("id, name, category, price, stock, sizes, active")
+          .select("id, name, category, price, stock, sizes, image_url, active")
           .order("created_at", { ascending: true });
         if (error) {
           console.warn("[EstampaHN] Error leyendo productos desde Supabase:", error.message);
@@ -52,6 +58,44 @@
       } catch (error) {
         console.warn("[EstampaHN] No se pudo conectar con Supabase:", error);
         return null;
+      }
+    },
+    async subirImagenProducto(archivo) {
+      if (!cliente) return { ok: false, localOnly: true };
+      if (typeof File === "undefined" || !(archivo instanceof File)) {
+        return { ok: false, error: "Archivo de imagen no válido" };
+      }
+      if (!TIPOS_IMAGEN_PERMITIDOS.includes(archivo.type)) {
+        return { ok: false, error: "Formato no permitido. Usa PNG, JPG o WEBP." };
+      }
+      if (archivo.size > MAX_TAMANO_IMAGEN) {
+        return { ok: false, error: "La imagen supera el límite de 5 MB." };
+      }
+
+      try {
+        const { data: sesion, error: errorSesion } = await cliente.auth.getSession();
+        if (errorSesion || !sesion || !sesion.session) {
+          return { ok: false, localOnly: true };
+        }
+
+        const extensionArchivo = (archivo.name.split(".").pop() || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "");
+        const extension = extensionArchivo || (archivo.type === "image/jpeg" ? "jpg" : archivo.type.split("/")[1]);
+        const rutaArchivo = `camisas/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+
+        const { error: errorSubida } = await cliente.storage
+          .from(BUCKET_PRODUCTOS)
+          .upload(rutaArchivo, archivo, { cacheControl: "3600", contentType: archivo.type, upsert: true });
+
+        if (errorSubida) {
+          return { ok: false, error: errorSubida.message };
+        }
+
+        const { data: urlData } = cliente.storage.from(BUCKET_PRODUCTOS).getPublicUrl(rutaArchivo);
+        return { ok: true, url: urlData && urlData.publicUrl ? urlData.publicUrl : "" };
+      } catch (error) {
+        return { ok: false, error: error && error.message ? error.message : "Error subiendo imagen" };
       }
     },
     async guardarProducto(producto) {
@@ -67,6 +111,7 @@
         return { ok: false, error: "Nombre, precio o stock inválidos" };
       }
 
+      const imageUrl = String(producto.image_url || producto.imageUrl || "").trim();
       const payload = {
         name: nombre,
         category: String(producto.cat || "Camisas").trim() || "Camisas",
@@ -78,6 +123,9 @@
             : ["S", "M", "L", "XL"],
         active: producto.active !== false,
       };
+      if (imageUrl) {
+        payload.image_url = imageUrl;
+      }
 
       try {
         const { data: sesion, error: errorSesion } = await cliente.auth.getSession();
@@ -98,6 +146,30 @@
         return { ok: true, data };
       } catch (error) {
         console.warn("[EstampaHN] No se pudo guardar el producto en Supabase:", error);
+        return { ok: false, error: error && error.message ? error.message : "Error de conexión" };
+      }
+    },
+    async eliminarProducto(producto) {
+      if (!cliente) return { ok: false, localOnly: true };
+      if (!producto || typeof producto !== "object") {
+        return { ok: false, error: "Producto no válido" };
+      }
+
+      try {
+        const { data: sesion, error: errorSesion } = await cliente.auth.getSession();
+        if (errorSesion || !sesion || !sesion.session) return { ok: false, localOnly: true };
+
+        let consulta = cliente.from("products").delete();
+        if (producto.supabaseId) {
+          consulta = consulta.eq("id", producto.supabaseId);
+        } else {
+          consulta = consulta.eq("name", String(producto.name || "").trim());
+        }
+
+        const { error } = await consulta;
+        if (error) return { ok: false, error: error.message };
+        return { ok: true };
+      } catch (error) {
         return { ok: false, error: error && error.message ? error.message : "Error de conexión" };
       }
     },
