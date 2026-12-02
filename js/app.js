@@ -164,6 +164,25 @@
   let db = null,
     APP_READY = false;
   let advertenciaAlmacenamiento = "";
+  let ultimaAdvertenciaMostrada = "";
+
+  function esEstructuraDbValida(datos) {
+    return Boolean(
+      datos &&
+        typeof datos === "object" &&
+        !Array.isArray(datos) &&
+        Array.isArray(datos.users) &&
+        Array.isArray(datos.products) &&
+        Array.isArray(datos.orders) &&
+        Array.isArray(datos.cart),
+    );
+  }
+
+  function mostrarAdvertenciaAlmacenamiento() {
+    if (!advertenciaAlmacenamiento || !APP_READY || advertenciaAlmacenamiento === ultimaAdvertenciaMostrada) return;
+    ultimaAdvertenciaMostrada = advertenciaAlmacenamiento;
+    toast(advertenciaAlmacenamiento, "warn");
+  }
 
   function clasificarErrorAlmacenamiento(error) {
     if (error instanceof SyntaxError) {
@@ -172,12 +191,13 @@
     if (error && error.name === "QuotaExceededError") {
       return "El almacenamiento del navegador está lleno; los cambios no persistirán.";
     }
-    return "El almacenamiento local no está disponible en este navegador.";
+    return "No se pudo acceder al almacenamiento local del navegador.";
   }
 
   function reportarErrorAlmacenamiento(operacion, error) {
     advertenciaAlmacenamiento = clasificarErrorAlmacenamiento(error);
     console.warn("[EstampaHN] Error al " + operacion + " almacenamiento:", advertenciaAlmacenamiento, error);
+    mostrarAdvertenciaAlmacenamiento();
   }
 
   function load() {
@@ -185,11 +205,14 @@
       const datosCrudos = localStorage.getItem(KEY);
       if (datosCrudos) {
         const datos = JSON.parse(datosCrudos);
-        if (datos && typeof datos === "object") {
+        if (esEstructuraDbValida(datos)) {
+          datos.v = Number(datos.v) || 1;
           db = datos;
           advertenciaAlmacenamiento = "";
+          ultimaAdvertenciaMostrada = "";
           return true;
         }
+        reportarErrorAlmacenamiento("validar", new SyntaxError("Estructura de datos incompleta"));
       }
     } catch (error) {
       reportarErrorAlmacenamiento("leer", error);
@@ -213,7 +236,10 @@
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify(db));
-      advertenciaAlmacenamiento = "";
+      if (APP_READY) {
+        advertenciaAlmacenamiento = "";
+        ultimaAdvertenciaMostrada = "";
+      }
     } catch (error) {
       reportarErrorAlmacenamiento("guardar", error);
     }
@@ -2957,9 +2983,14 @@
   window.addEventListener("storage", (e) => {
     if (e.key === KEY && e.newValue && !S.qaRunning) {
       try {
-        db = JSON.parse(e.newValue);
-        renderAll();
-      } catch (x) {}
+        const datosSincronizados = JSON.parse(e.newValue);
+        if (esEstructuraDbValida(datosSincronizados)) {
+          db = datosSincronizados;
+          renderAll();
+        }
+      } catch (error) {
+        console.warn("[EstampaHN] Error al sincronizar almacenamiento entre pestañas:", error);
+      }
     }
   });
   setInterval(() => {
@@ -2991,6 +3022,7 @@
     APP_READY = true;
     actualizarVistaPorHash();
     renderAll();
+    mostrarAdvertenciaAlmacenamiento();
     if (location.hash === "#autotest") {
       await runTests();
       document.body.setAttribute("data-qa", JSON.stringify(S.qa));
