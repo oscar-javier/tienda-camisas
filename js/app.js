@@ -256,8 +256,10 @@
         advertenciaAlmacenamiento = "";
         ultimaAdvertenciaMostrada = "";
       }
+      return true;
     } catch (error) {
       reportarErrorAlmacenamiento("guardar", error);
+      return false;
     }
   }
   function exportable() {
@@ -455,6 +457,8 @@
       ...producto,
       colors: producto.colors.slice(),
       sizes: producto.sizes.slice(),
+      stock: 20,
+      active: true,
     }));
     db.coupons = [
       { code: "BIENVENIDO10", pct: 10, active: true },
@@ -484,9 +488,136 @@
   }
 
   function obtenerProductoPorId(idProducto) {
-    return db.products.find((producto) => producto.id === idProducto);
+    return db.products.find((producto) => producto.id === idProducto || String(producto.id) === String(idProducto));
   }
   const P = obtenerProductoPorId;
+
+  function esProductoSupabaseValido(producto) {
+    return Boolean(
+      producto &&
+        typeof producto === "object" &&
+        !Array.isArray(producto) &&
+        ((typeof producto.id === "string" && producto.id.trim()) ||
+          (typeof producto.id === "number" && Number.isFinite(producto.id))) &&
+        typeof producto.name === "string" &&
+        producto.name.trim() &&
+        typeof producto.category === "string" &&
+        producto.category.trim() &&
+        Number.isFinite(Number(producto.price)) &&
+        Number(producto.price) >= 0 &&
+        Number.isInteger(Number(producto.stock)) &&
+        Number(producto.stock) >= 0 &&
+        Array.isArray(producto.sizes) &&
+        producto.sizes.length > 0 &&
+        producto.sizes.every((size) => typeof size === "string") &&
+        typeof producto.active === "boolean",
+    );
+  }
+
+  function sincronizarProductosRecibidos(productos) {
+    if (!Array.isArray(productos) || S.qaRunning) return false;
+    const productosValidos = productos.filter(esProductoSupabaseValido);
+    if (!productosValidos.length) return false;
+
+    productosValidos.forEach((productoRemoto) => {
+      const productoLocal =
+        db.products.find((producto) => producto.supabaseId === productoRemoto.id) ||
+        db.products.find(
+          (producto) => !producto.supabaseId && norm(producto.name) === norm(productoRemoto.name),
+        );
+      const datosLocales = {
+        ...(productoLocal || {}),
+        id: productoLocal ? productoLocal.id : uid("p"),
+        supabaseId: String(productoRemoto.id),
+        name: productoRemoto.name,
+        cat: productoRemoto.category,
+        price: Number(productoRemoto.price),
+        stock: Number(productoRemoto.stock),
+        sizes: productoRemoto.sizes.slice(),
+        active: productoRemoto.active,
+        colors:
+          productoLocal && Array.isArray(productoLocal.colors) && productoLocal.colors.length
+            ? productoLocal.colors
+            : ["Blanco", "Negro", "Azul marino", "Rojo"],
+        design: productoLocal && typeof productoLocal.design === "string" ? productoLocal.design : "",
+        tags: norm(
+          [productoLocal && productoLocal.tags, productoRemoto.name, productoRemoto.category].filter(Boolean).join(" "),
+        ),
+        rating: productoLocal && Number.isFinite(productoLocal.rating) ? productoLocal.rating : 4,
+      };
+
+      if (productoLocal) Object.assign(productoLocal, datosLocales);
+      else db.products.push(datosLocales);
+    });
+    return true;
+  }
+
+  async function sincronizarCatalogoSupabase() {
+    const api = window.EstampaSupabase;
+    if (
+      S.qaRunning ||
+      !api ||
+      typeof api.disponible !== "function" ||
+      !api.disponible() ||
+      typeof api.obtenerProductos !== "function"
+    ) {
+      return;
+    }
+
+    try {
+      const productosRemotos = await api.obtenerProductos();
+      if (S.qaRunning || !sincronizarProductosRecibidos(productosRemotos)) return;
+      save();
+      if (!["auth", "access", "checkout", "verify"].includes(S.view)) renderAll();
+    } catch (error) {
+      console.warn("[EstampaHN] No se pudo sincronizar el catálogo de Supabase:", error);
+    }
+  }
+
+  function sincronizarProductoSupabaseEnSegundoPlano(producto) {
+    const api = window.EstampaSupabase;
+    if (
+      !api ||
+      typeof api.disponible !== "function" ||
+      !api.disponible() ||
+      typeof api.guardarProducto !== "function"
+    ) {
+      return;
+    }
+
+    Promise.resolve()
+      .then(() => api.guardarProducto(producto))
+      .then((resultado) => {
+        if (!resultado || !resultado.ok) {
+          if (resultado && resultado.localOnly) return;
+          const detalle = resultado && resultado.error ? resultado.error : "respuesta inválida";
+          console.warn("[EstampaHN] El producto quedó local; Supabase no confirmó el guardado:", detalle);
+          toast("Guardado localmente; Supabase no sincronizó: " + detalle, "warn");
+          return;
+        }
+
+        const productoActual = P(producto.id);
+        if (productoActual && resultado.data && resultado.data.id) {
+          productoActual.supabaseId = String(resultado.data.id);
+          save();
+        }
+        toast("Producto sincronizado con Supabase", "ok");
+      })
+      .catch((error) => {
+        console.warn("[EstampaHN] El producto quedó local; no se pudo conectar con Supabase:", error);
+        toast("Guardado localmente; no se pudo conectar con Supabase.", "warn");
+      });
+  }
+
+  function guardarProductoLocal(producto) {
+    const guardado = save();
+    renderAll();
+    toast(
+      guardado ? "Producto guardado localmente" : "Producto actualizado, pero no se pudo guardar localmente.",
+      guardado ? "ok" : "warn",
+    );
+    sincronizarProductoSupabaseEnSegundoPlano(producto);
+  }
   const user = () => {
     const s = db.session;
     if (!s) return null;
@@ -622,11 +753,23 @@
     delete db.lock[email];
     db.session = { uid: u.id, exp: now() + SESSION_MS };
     save();
+    const apiSupabase = window.EstampaSupabase;
+    if (!S.qaRunning && apiSupabase && typeof apiSupabase.iniciarSesion === "function") {
+      Promise.resolve()
+        .then(() => apiSupabase.iniciarSesion(email, String(password || "")))
+        .catch((error) => console.warn("[EstampaHN] No se pudo iniciar sesión en Supabase:", error));
+    }
     return { ok: true, user: u };
   }
   function logout() {
     db.session = null;
     save();
+    const apiSupabase = window.EstampaSupabase;
+    if (!S.qaRunning && apiSupabase && typeof apiSupabase.cerrarSesion === "function") {
+      Promise.resolve()
+        .then(() => apiSupabase.cerrarSesion())
+        .catch((error) => console.warn("[EstampaHN] No se pudo cerrar sesión en Supabase:", error));
+    }
   }
   const cleanText = (t) =>
     String(t || "")
@@ -1039,7 +1182,7 @@
 
   function buscarYOrdenarProductos(productos, filtros) {
     const palabrasBusqueda = norm(filtros.q).split(/\s+/).filter(Boolean);
-    const filtrados = productos.filter((producto) =>
+    const filtrados = productos.filter((producto) => producto.active !== false).filter((producto) =>
       coincideFiltrosProducto(producto, filtros, palabrasBusqueda),
     );
     return ordenarProductos(filtrados, filtros.sort || "rel");
@@ -1573,6 +1716,50 @@
     return `<div class="tabla-scroll"><table class="tbl"><thead><tr><th>Fecha</th><th>Tipo</th><th>Pts</th><th>Ref.</th></tr></thead><tbody>${filas}</tbody></table></div>`;
   }
 
+  function gestionCatalogoView() {
+    const filasProductos = db.products
+      .map((producto) => {
+        const id = esc(String(producto.id));
+        const stock = Number.isInteger(Number(producto.stock)) && Number(producto.stock) >= 0 ? Number(producto.stock) : 20;
+        return (
+          '<tr data-product-row data-id="' +
+          id +
+          '"><td><b>' +
+          esc(producto.name) +
+          '</b><div class="mut sm">' +
+          esc(producto.cat) +
+          '</div></td><td><input type="number" name="price" min="1" step="0.01" required value="' +
+          esc(producto.price) +
+          '" aria-label="Precio de ' +
+          esc(producto.name) +
+          '"></td><td><input type="number" name="stock" min="0" step="1" required value="' +
+          stock +
+          '" aria-label="Stock de ' +
+          esc(producto.name) +
+          '"></td><td><button type="button" class="btn sm pri" data-act="saveProduct" data-id="' +
+          id +
+          '">Guardar</button></td></tr>'
+        );
+      })
+      .join("");
+
+    return (
+      '<section class="panel" style="margin-top:16px"><h3>Gestión de catálogo y precios</h3>' +
+      '<form data-form="createProduct" novalidate><div class="cols2">' +
+      '<div><label for="newProductName">Nombre</label><input id="newProductName" name="name" maxlength="80" required></div>' +
+      '<div><label for="newProductCategory">Categoría</label><select id="newProductCategory" name="category" required>' +
+      CATS.map((categoria) => '<option value="' + esc(categoria) + '">' + esc(categoria) + "</option>").join("") +
+      "</select></div>" +
+      '<div><label for="newProductPrice">Precio (L.)</label><input id="newProductPrice" name="price" type="number" min="1" step="0.01" required></div>' +
+      '<div><label for="newProductStock">Stock</label><input id="newProductStock" name="stock" type="number" min="0" step="1" required></div>' +
+      '<div><label for="newProductDesign">Icono/diseño</label><input id="newProductDesign" name="design" maxlength="12" placeholder="Ej. 🦜"></div>' +
+      '</div><button type="submit" class="btn pri" style="margin-top:12px">Agregar camisa</button></form>' +
+      '<div class="tabla-scroll" style="margin-top:16px"><table class="tbl"><thead><tr><th>Camisa</th><th>Precio (L.)</th><th>Stock</th><th>Acción</th></tr></thead><tbody>' +
+      filasProductos +
+      "</tbody></table></div></section>"
+    );
+  }
+
   function accountView(u = user()) {
     if (!u) return authView();
     const misOrdenes = db.orders.filter((orden) => orden.userId === u.id).sort((a, b) => b.ts - a.ts);
@@ -1620,6 +1807,7 @@
           )
           .join("")
       : '<tr><td colspan="5" class="mut">No hay pedidos.</td></tr>';
+    const gestionCatalogo = esAdministrador(usuario) ? gestionCatalogoView() : "";
 
     return (
       '<h2 style="margin-top:20px">Panel de administración</h2><p class="mut">Resumen de usuarios y pedidos registrados.</p>' +
@@ -1631,9 +1819,103 @@
       Lps(ventasPagadas) +
       '</p></div></div><div class="panel"><h3>Pedidos recientes</h3><div class="tabla-scroll"><table class="tbl"><thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Total</th><th>Estado</th></tr></thead><tbody>' +
       filasOrdenes +
-      '</tbody></table></div><button class="btn sm" style="margin-top:12px" data-act="nav" data-v="qa">Abrir panel QA</button></div>'
+      '</tbody></table></div><button class="btn sm" style="margin-top:12px" data-act="nav" data-v="qa">Abrir panel QA</button></div>' +
+      gestionCatalogo
     );
   }
+
+  function validarPrecioYStock(precioCrudo, stockCrudo) {
+    if (String(precioCrudo || "").trim() === "") {
+      return { ok: false, error: "Ingresa un precio válido (mínimo L 1)." };
+    }
+    const precio = Number(precioCrudo);
+    if (!Number.isFinite(precio) || precio < 1) {
+      return { ok: false, error: "El precio debe ser de al menos L 1." };
+    }
+    if (String(stockCrudo == null ? "" : stockCrudo).trim() === "") {
+      return { ok: false, error: "Ingresa el stock disponible." };
+    }
+    const stock = Number(stockCrudo);
+    if (!Number.isInteger(stock) || stock < 0) {
+      return { ok: false, error: "El stock debe ser un entero mayor o igual a 0." };
+    }
+    return { ok: true, precio, stock };
+  }
+
+  function procesarFormularioCrearProducto(formulario) {
+    if (!esAdministrador(user())) {
+      toast("Acceso restringido a administradores", "err");
+      return;
+    }
+
+    const datos = new FormData(formulario);
+    const name = String(datos.get("name") || "").trim();
+    const category = String(datos.get("category") || "").trim();
+    const design = String(datos.get("design") || "").trim();
+    const valores = validarPrecioYStock(datos.get("price"), datos.get("stock"));
+    if (name.length < 2 || name.length > 80) {
+      toast("El nombre debe tener entre 2 y 80 caracteres.", "err");
+      return;
+    }
+    if (!CATS.includes(category)) {
+      toast("Selecciona una categoría válida.", "err");
+      return;
+    }
+    if (design.length > 12) {
+      toast("El icono/diseño no puede superar 12 caracteres.", "err");
+      return;
+    }
+    if (!valores.ok) {
+      toast(valores.error, "err");
+      return;
+    }
+    if (db.products.some((producto) => norm(producto.name) === norm(name))) {
+      toast("Ya existe una camisa con ese nombre.", "err");
+      return;
+    }
+
+    const producto = {
+      id: uid("p"),
+      name,
+      cat: category,
+      price: valores.precio,
+      stock: valores.stock,
+      design,
+      tags: norm(name + " " + category),
+      rating: 4,
+      colors: ["Blanco", "Negro", "Azul marino", "Rojo"],
+      sizes: SIZES.slice(),
+      active: true,
+    };
+    db.products.push(producto);
+    guardarProductoLocal(producto);
+  }
+
+  function guardarPrecioStockProducto(elemento) {
+    if (!esAdministrador(user())) {
+      toast("Acceso restringido a administradores", "err");
+      return;
+    }
+
+    const producto = P(elemento.dataset.id);
+    const fila = elemento.closest("[data-product-row]");
+    if (!producto || !fila) {
+      toast("No se encontró el producto seleccionado.", "err");
+      return;
+    }
+    const precio = fila.querySelector('input[name="price"]');
+    const stock = fila.querySelector('input[name="stock"]');
+    const valores = validarPrecioYStock(precio && precio.value, stock && stock.value);
+    if (!valores.ok) {
+      toast(valores.error, "err");
+      return;
+    }
+
+    producto.price = valores.precio;
+    producto.stock = valores.stock;
+    guardarProductoLocal(producto);
+  }
+
   function renderizarFilaResumen(etiqueta, valor, claseExtra) {
     const clases = claseExtra ? " " + claseExtra : "";
     return '<div class="tot' + clases + '"><span>' + etiqueta + "</span><span>" + valor + "</span></div>";
@@ -2206,7 +2488,7 @@
 
   const ACCIONES_CARRITO = {
     openProd: (el) => {
-      const p = P(+el.dataset.id);
+      const p = P(el.dataset.id);
       S.modal = {
         pid: p.id,
         color: p.colors[0],
@@ -2340,12 +2622,17 @@
     },
   };
 
+  const ACCIONES_ADMIN = {
+    saveProduct: (el) => guardarPrecioStockProducto(el),
+  };
+
   const ACT = {
     ...ACCIONES_NAVEGACION,
     ...ACCIONES_CARRITO,
     ...ACCIONES_SESION,
     ...ACCIONES_QA,
     ...ACCIONES_DATOS,
+    ...ACCIONES_ADMIN,
   };
 
   document.addEventListener("click", (e) => {
@@ -2620,6 +2907,7 @@
     login: procesarFormularioLogin,
     restrictedAccess: procesarFormularioAccesoRestringido,
     register: procesarFormularioRegistro,
+    createProduct: procesarFormularioCrearProducto,
     verify: procesarFormularioVerificacion,
     checkout: procesarFormularioCheckout,
   };
@@ -2670,7 +2958,7 @@
     ),
   );
 
-  window.__EstampaQA = {
+  window.__EstampaQA = Object.freeze({
     obtenerDb: () => db,
     S,
     TESTS,
@@ -2706,7 +2994,7 @@
     verificarConsistenciaPuntos,
     r2,
     storageKey: KEY,
-  };
+  });
 
   (async () => {
     if (!load()) await seed();
@@ -2719,6 +3007,7 @@
     actualizarVistaPorHash();
     renderAll();
     mostrarAdvertenciaAlmacenamiento();
+    void sincronizarCatalogoSupabase();
     if (location.hash === "#autotest") {
       await runTests();
       document.body.setAttribute("data-qa", JSON.stringify(S.qa));
