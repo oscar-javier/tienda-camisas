@@ -3,21 +3,30 @@
 **Código de verificación:** `LEARN-CAP-0D656C92`
 
 ## Descripción del Proyecto
-Plataforma web de comercio electrónico para la venta y personalización de camisas (**Estampa HN**). Permite a los clientes explorar el catálogo, configurar tallas/diseños y gestionar pedidos, mientras que los administradores disponen de un panel de control para administrar inventario, productos y estados de órdenes.
+Plataforma web de comercio electrónico para la venta y personalización de camisas. Permite a los clientes explorar el catálogo, configurar tallas, colores, diseños y texto personalizado, aplicar cupones/puntos y simular pagos, mientras que los administradores gestionan productos, precios, stock e imágenes en tiempo real con sincronización en **Supabase**.
 
 ## Arquitectura y Tecnologías
-- **Frontend:** HTML5, CSS3, JavaScript (Vanilla ES6+)
-- **Backend / Base de datos:** Supabase (PostgreSQL, Auth y Row Level Security)
-- **Control de versiones:** Git & GitHub
+- **Frontend:** HTML5, CSS3, JavaScript modular
+- **Backend y Almacenamiento:** Supabase con respaldo resiliente en `localStorage`
+- **Calidad y CI/CD:** GitHub Actions + Playwright 
+- **Despliegue:** Vercel
 
 ## Estructura del Proyecto
-- `index.html` — Estructura principal de la aplicación web
+- `index.html` — Estructura principal, CSP y carga de scripts
 - `css/styles.css` — Estilos y diseño responsivo
-- `js/app.js` — Lógica de interfaz, catálogo, carrito y flujos de usuario
+- `js/perfiles.js` — Control de acceso declarativo por rol y rutas protegidas
+- `js/precios.js` — Reglas de negocio y cálculo de precios unitarios
+- `js/supabase.js` — Cliente Supabase, autenticación remota, CRUD de productos y subida de imágenes
+- `js/app.js` — Estado de la aplicación, catálogo, carrito, checkout y vistas principales
+- `js/qa.js` — Suite de pruebas automatizadas ejecutadas desde `#tester`
+- `sql/01_schema_y_rls.sql` — Esquema de tablas y políticas RLS
+- `sql/02_seed_data.sql` — Datos semilla y asignación de rol administrador
+- `.github/workflows/ci.yml` y `.github/scripts/qa-e2e.cjs` — Pipeline de validación continua
+- `vercel.json` — Configuración de cabeceras y rutas para producción
 - `verificacion.txt` — Archivo de verificación de autoría del proyecto
 
 ## Funcionalidades Principales
-- Catálogo interactivo de camisas con filtros y vista de detalle.
-- Carrito de compras y simulación/procesamiento de checkout.
-- Sistema de roles (`customer` y `admin`) con autenticación y políticas de seguridad.
-- Panel administrativo para CRUD de productos y gestión de pedidos.
+- Catálogo interactivo con filtros por categoría, búsqueda, tallas, colores y personalización en vivo.
+- Carrito de compras, cálculo de ISV incluido, cupones de descuento y programa de lealtad por puntos.
+- Sistema de roles con rutas restringidas.
+- Panel administrativo con CRUD completo de productos.
