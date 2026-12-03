@@ -1,4 +1,3 @@
-$contenido = @'
 # Estampa HN — Tienda de Camisas Personalizadas
 
 **Código de verificación:** `LEARN-CAP-0D656C92`
@@ -31,7 +30,3 @@ Plataforma web de comercio electrónico para la venta y personalización de cami
 - Carrito de compras, cálculo de ISV incluido, cupones de descuento y programa de lealtad por puntos.
 - Sistema de roles con rutas restringidas.
 - Panel administrativo con CRUD completo de productos.
-$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-$limpio = ($contenido -replace "`r`n", "`n") -replace '[ \t]+(?=\n)', ''
-[System.IO.File]::WriteAllText((Resolve-Path README.md), $limpio, $utf8NoBom)
-git diff --check
