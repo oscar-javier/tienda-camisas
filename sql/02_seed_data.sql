@@ -69,7 +69,7 @@ WHERE NOT EXISTS (
 
 UPDATE public.profiles
 SET role = 'admin', full_name = 'Admin Tienda'
-WHERE email = 'admin@estampahn.hn';
+WHERE email = 'admin@estampa.hn';
 
 UPDATE public.profiles
 SET role = 'tester', full_name = 'Tester QA'

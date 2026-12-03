@@ -30,6 +30,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check js/perfiles.js
+          node --check js/precios.js
           node --check js/supabase.js
           node --check js/app.js
           node --check js/qa.js

@@ -88,18 +88,7 @@
     "Valle",
     "Yoro",
   ];
-  const REGLAS_PRECIO = {
-    extraTextoPersonalizado: 35,
-    extraCambioDiseno: 50,
-    extraTallaGrande: 20,
-    tallasConRecargo: ["XL", "XXL"],
-    montoEnvioGratis: 1000,
-    costoEnvioEstandar: 80,
-    factorIsvIncluido: 15 / 115,
-    lempirasPorPuntoGanado: 10,
-    puntosPorLempiraCanjeado: 10,
-    porcentajeMaximoCanje: 0.5,
-  };
+  const { REGLAS_PRECIO, calcularPrecioUnitarioCamisa } = window.EstampaPrecios;
   const LIMITES_CARRITO = { cantidadMinima: 1, cantidadMaxima: 10 };
   const SESSION_MS = 30 * 60 * 1000;
   function generarHexAleatorio(cantidadBytes) {
@@ -332,7 +321,7 @@
   const CUENTAS_BASE = [
     ["Cliente", "cliente@estampahn.hn", "Cliente1234!", "cliente"],
     ["Tester QA", "tester@estampahn.hn", "Tester1234!", "tester"],
-    ["Administrador", "admin@estampahn.hn", "Admin1234!", "admin"],
+    ["Administrador", "admin@estampa.hn", "Admin1234!", "admin"],
   ];
 
   async function crearUsuarioSemilla(nombre, correo, clave, verificado, rol = "cliente") {
@@ -358,6 +347,18 @@
   async function sincronizarCuentasBase() {
     db.users = Array.isArray(db.users) ? db.users : [];
     let seModificaronCuentas = false;
+    const usuarioAdminAnterior = db.users.find(
+      (usuario) =>
+        String(usuario.email || "").trim().toLowerCase() === "admin@estampahn.hn" && usuario.role === "admin",
+    );
+    const usuarioAdminActual = db.users.find(
+      (usuario) => String(usuario.email || "").trim().toLowerCase() === "admin@estampa.hn",
+    );
+    if (usuarioAdminAnterior && !usuarioAdminActual) {
+      usuarioAdminAnterior.email = "admin@estampa.hn";
+      seModificaronCuentas = true;
+    }
+
     for (const [nombre, correo, clave, rol] of CUENTAS_BASE) {
       const usuarioExistente = db.users.find(
         (usuario) => String(usuario.email || "").trim().toLowerCase() === correo,
@@ -649,6 +650,7 @@
   };
   const esAdministrador = (usuario = user()) =>
     window.perfilesAcceso.tienePermiso(usuario, "puedeAdministrar");
+  const esTester = (usuario = user()) => Boolean(usuario && usuario.role === "tester");
   const puedeAccederQa = (usuario = user()) => window.perfilesAcceso.tienePermiso(usuario, "puedeVerQa");
   function mail(to, subject, body, meta) {
     db.mails.push({ id: uid("m"), to, subject, body, ts: now(), read: false, meta: meta || null });
@@ -794,19 +796,6 @@
       .replace(/[^\p{L}\p{N} .,!¡?¿&'\-]/gu, "")
       .slice(0, 20)
       .trim();
-  function calcularPrecioUnitarioCamisa(producto, configuracion) {
-    let precioFinal = producto.price;
-    if (configuracion.text) {
-      precioFinal += REGLAS_PRECIO.extraTextoPersonalizado;
-    }
-    if ((configuracion.design || "") !== producto.design) {
-      precioFinal += REGLAS_PRECIO.extraCambioDiseno;
-    }
-    if (REGLAS_PRECIO.tallasConRecargo.includes(configuracion.size)) {
-      precioFinal += REGLAS_PRECIO.extraTallaGrande;
-    }
-    return precioFinal;
-  }
   const unitPrice = calcularPrecioUnitarioCamisa;
   function agregarAlCarrito(itemSolicitado) {
     const producto = obtenerProductoPorId(itemSolicitado.pid);
@@ -2401,7 +2390,7 @@
     const herramientasAdministrativas = esAdministrador(u)
       ? '<div class="panel" style="margin-top:16px"><h3>Usuarios y puntos</h3><div class="tabla-scroll" id="qaUsers"></div></div>' +
         '<div class="panel"><h3>Datos guardados</h3><p class="sm mut" id="qaData"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="saveHtml">💾 Descargar HTML con los datos actuales</button><button class="btn" data-act="exportJson">Exportar JSON</button><label class="btn" style="margin:0;cursor:pointer">Importar JSON<input type="file" accept="application/json" data-in="import" style="display:none"></label><button class="btn" data-act="reset" style="border-color:var(--err);color:var(--err)">Restablecer datos mock</button></div><p class="sm mut">Los datos viven en el almacenamiento del navegador y además se incrustan dentro del HTML al descargarlo: ese archivo arranca ya con todo lo que registraste.</p></div>' +
-        '<div class="panel"><h3>Cuentas y tarjetas de prueba</h3><div class="scroll"><table class="tbl"><tr><th>Rol</th><th>Correo</th><th>Contraseña</th></tr><tr><td>Demo (pruebas automáticas)</td><td>demo@estampa.hn</td><td>Demo1234!</td></tr><tr><td>Cliente</td><td>cliente@estampahn.hn</td><td>Cliente1234!</td></tr><tr><td>Tester QA</td><td>tester@estampahn.hn</td><td>Tester1234!</td></tr><tr><td>Administrador</td><td>admin@estampahn.hn</td><td>Admin1234!</td></tr><tr><td>Sin verificar</td><td>nuevo@estampa.hn</td><td>Nuevo1234!</td></tr><tr><td>Otros mock</td><td>carlos@example.hn, maria@example.hn…</td><td>Camisa123!</td></tr></table></div><p class="sm mut">Cupones: BIENVENIDO10 (10%), CATRACHO15 (15%). Tarjetas: 4242 4242 4242 4242 aprueba, 4000 0000 0000 0002 rechaza, 4000 0000 0000 9995 sin fondos.</p></div>'
+        '<div class="panel"><h3>Cuentas y tarjetas de prueba</h3><div class="scroll"><table class="tbl"><tr><th>Rol</th><th>Correo</th><th>Contraseña</th></tr><tr><td>Demo (pruebas automáticas)</td><td>demo@estampa.hn</td><td>Demo1234!</td></tr><tr><td>Cliente</td><td>cliente@estampahn.hn</td><td>Cliente1234!</td></tr><tr><td>Tester QA</td><td>tester@estampahn.hn</td><td>Tester1234!</td></tr><tr><td>Administrador</td><td>admin@estampa.hn</td><td>Admin1234!</td></tr><tr><td>Sin verificar</td><td>nuevo@estampa.hn</td><td>Nuevo1234!</td></tr><tr><td>Otros mock</td><td>carlos@example.hn, maria@example.hn…</td><td>Camisa123!</td></tr></table></div><p class="sm mut">Cupones: BIENVENIDO10 (10%), CATRACHO15 (15%). Tarjetas: 4242 4242 4242 4242 aprueba, 4000 0000 0000 0002 rechaza, 4000 0000 0000 9995 sin fondos.</p></div>'
       : "";
     return (
       '<h2 style="margin-top:20px">🧪 Panel de pruebas (QA)</h2><p class="mut">Las pruebas automáticas se ejecutan sobre una copia: al terminar, tus datos reales se restauran.</p>' +
@@ -3042,8 +3031,14 @@
     ),
   );
 
+  const puedeUsarPuenteQA = () =>
+    S.qaRunning ||
+    ["#tester", "#admin"].includes(window.location.hash) ||
+    esTester(user()) ||
+    esAdministrador(user());
+
   window.__EstampaQA = Object.freeze({
-    obtenerDb: () => db,
+    obtenerDb: () => (puedeUsarPuenteQA() ? db : null),
     S,
     TESTS,
     indiceGrupoPorClave,
