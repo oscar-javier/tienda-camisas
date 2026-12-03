@@ -64,7 +64,7 @@ async function main() {
     await page.goto(baseUrl + "/#tester", { waitUntil: "domcontentloaded" });
     const accessForm = page.locator('form[data-form="restrictedAccess"]');
     await accessForm.waitFor({ state: "visible", timeout: 30000 });
-    await llenarAccesoRestringido(page, "tester@estampahn.hn", "Tester1234!");
+    await llenarAccesoRestringido(page, "tester@estampa.hn", "Tester1234!");
 
     await page.getByRole("heading", { name: "🧪 Panel de pruebas (QA)" }).waitFor({ timeout: 30000 });
     await page.locator('button[data-act="runAll"]').click();

@@ -73,4 +73,4 @@ WHERE email = 'admin@estampa.hn';
 
 UPDATE public.profiles
 SET role = 'tester', full_name = 'Tester QA'
-WHERE email = 'tester@estampahn.hn';
+WHERE email = 'tester@estampa.hn';
