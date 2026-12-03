@@ -28,6 +28,39 @@ async function main() {
     const pageErrors = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
+    await page.goto(baseUrl + "/#shop", { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => Boolean(window.__EstampaQA), null, { timeout: 30000 });
+    if (await page.evaluate(() => window.__EstampaQA.obtenerDb()) !== null) {
+      throw new Error("The QA bridge exposed the database on the public shop route.");
+    }
+
+    await page.goto(baseUrl + "/#admin", { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(
+      () => window.__EstampaQA && document.querySelector('form[data-form="restrictedAccess"]'),
+      null,
+      { timeout: 30000 },
+    );
+    await page.evaluate(() => {
+      const admin = window.__EstampaQA.obtenerDb().users.find((user) => user.role === "admin");
+      admin.email = "admin@estampahn.hn";
+      window.__EstampaQA.save();
+      window.location.hash = "#shop";
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForFunction(
+      () => {
+        const db = JSON.parse(localStorage.getItem("estampa_hn_db_v1") || "null");
+        return (
+          db &&
+          db.users.some((user) => user.email === "admin@estampa.hn") &&
+          !db.users.some((user) => user.email === "admin@estampahn.hn") &&
+          window.__EstampaQA.obtenerDb() === null
+        );
+      },
+      null,
+      { timeout: 30000 },
+    );
+
     await page.goto(baseUrl + "/#tester", { waitUntil: "domcontentloaded" });
     const accessForm = page.locator('form[data-form="restrictedAccess"]');
     await accessForm.waitFor({ state: "visible", timeout: 30000 });
@@ -82,7 +115,7 @@ async function main() {
     }
 
     await page.goto(baseUrl + "/#admin", { waitUntil: "domcontentloaded" });
-    await llenarAccesoRestringido(page, "admin@estampahn.hn", "Admin1234!");
+    await llenarAccesoRestringido(page, "admin@estampa.hn", "Admin1234!");
     await page.getByRole("heading", { name: "Panel de administración" }).waitFor({ timeout: 30000 });
 
     await page.getByRole("button", { name: "Abrir panel QA" }).click();
@@ -106,7 +139,10 @@ async function main() {
       throw new Error("Invalid imported JSON changed the current database.");
     }
 
-    await page.evaluate(() => localStorage.setItem("estampa_hn_db_v1", "{corrupto"));
+    await page.evaluate(() => {
+      localStorage.setItem("estampa_hn_db_v1", "{corrupto");
+      window.location.hash = "#tester";
+    });
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(
       () => {
@@ -116,7 +152,7 @@ async function main() {
           db &&
           db.products.length === 16 &&
           db.users.some((user) => user.email === "demo@estampa.hn") &&
-          document.querySelector("#main .hero")
+          document.querySelector('form[data-form="restrictedAccess"]')
         );
       },
       null,
