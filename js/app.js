@@ -1893,7 +1893,13 @@
       ? ordenesRecientes
           .map(
             (orden) =>
-              `<tr><td>${esc(orden.no)}</td><td>${esc(orden.contact.name)}</td><td>${fdate(orden.ts)}</td><td>${Lps(orden.total)}</td><td>${renderizarBadgeEstadoOrden(orden.status)}</td></tr>`,
+              (() => {
+              const estados = ["Pagado", "Pendiente de pago", "Contra entrega", "Enviado", "Entregado", "Cancelado"];
+              const opciones = estados
+                .map((est) => `<option value="${esc(est)}"${orden.status === est ? " selected" : ""}>${esc(est)}</option>`)
+                .join("");
+              return `<tr><td>${esc(orden.no)}</td><td>${esc(orden.contact.name)}</td><td>${fdate(orden.ts)}</td><td>${Lps(orden.total)}</td><td><select data-in="orderStatus" data-id="${esc(orden.id)}" aria-label="Estado de ${esc(orden.no)}">${opciones}</select></td></tr>`;
+            })(),
           )
           .join("")
       : '<tr><td colspan="5" class="mut">No hay pedidos.</td></tr>';
@@ -2880,6 +2886,29 @@
     return true;
   }
 
+  function actualizarEstadoOrdenAdmin(elemento) {
+    if (elemento.dataset.in !== "orderStatus" || !elemento.dataset.id) return false;
+    const orden = db.orders.find((item) => item.id === elemento.dataset.id);
+    if (!orden) return true;
+    orden.status = elemento.value;
+    save();
+    const mapaRemoto = {
+      Pagado: "pagado",
+      "Pendiente de pago": "pendiente",
+      "Contra entrega": "pendiente",
+      Enviado: "enviado",
+      Entregado: "entregado",
+      Cancelado: "cancelado",
+    };
+    const api = window.EstampaSupabase;
+    if (orden.supabaseOrderId && api && typeof api.actualizarEstadoPedido === "function") {
+      api.actualizarEstadoPedido(orden.supabaseOrderId, mapaRemoto[orden.status] || "pendiente");
+    }
+    toast(`Estado actualizado a ${orden.status}`, "ok");
+    renderMain();
+    return true;
+  }
+
   function actualizarRevisionQa(elemento) {
     if (elemento.dataset.in !== "chk") return false;
     db.settings.checks[elemento.dataset.id] = elemento.checked;
@@ -2920,6 +2949,7 @@
     if (actualizarFiltroCatalogo(elemento)) return;
     if (actualizarPersonalizacionProducto(elemento)) return;
     if (actualizarCampoCheckout(elemento)) return;
+    if (actualizarEstadoOrdenAdmin(elemento)) return;
     if (actualizarRevisionQa(elemento)) return;
     importarDatosArchivo(elemento, evento);
   }

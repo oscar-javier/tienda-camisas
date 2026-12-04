@@ -131,15 +131,19 @@
         const { data: sesion, error: errorSesion } = await cliente.auth.getSession();
         if (errorSesion || !sesion || !sesion.session) return { ok: false, localOnly: true };
 
-        const { data: existente, error: errorBusqueda } = await cliente
-          .from("products")
-          .select("id")
-          .eq("name", payload.name)
-          .maybeSingle();
-        if (errorBusqueda) return { ok: false, error: errorBusqueda.message };
+        let idObjetivo = producto.supabaseId || null;
+        if (!idObjetivo) {
+          const { data: existente, error: errorBusqueda } = await cliente
+            .from("products")
+            .select("id")
+            .eq("name", payload.name)
+            .maybeSingle();
+          if (errorBusqueda) return { ok: false, error: errorBusqueda.message };
+          if (existente) idObjetivo = existente.id;
+        }
 
-        const consulta = existente
-          ? cliente.from("products").update(payload).eq("id", existente.id).select().single()
+        const consulta = idObjetivo
+          ? cliente.from("products").update(payload).eq("id", idObjetivo).select().single()
           : cliente.from("products").insert(payload).select().single();
         const { data, error } = await consulta;
         if (error) return { ok: false, error: error.message };
@@ -171,6 +175,82 @@
         return { ok: true };
       } catch (error) {
         return { ok: false, error: error && error.message ? error.message : "Error de conexión" };
+      }
+    },
+    async crearPedido(datosPedido) {
+      if (!cliente) return { ok: false, localOnly: true };
+      if (!datosPedido || !Array.isArray(datosPedido.items) || !datosPedido.items.length) {
+        return { ok: false, error: "El carrito está vacío" };
+      }
+
+      try {
+        const { data: sesion, error: errorSesion } = await cliente.auth.getSession();
+        if (errorSesion || !sesion || !sesion.session) {
+          return { ok: false, localOnly: true };
+        }
+
+        const itemsRemotos = datosPedido.items.filter((item) => Boolean(item.product_id));
+        if (!itemsRemotos.length) {
+          return { ok: false, localOnly: true };
+        }
+
+        const { data, error } = await cliente.rpc("crear_pedido_seguro", {
+          p_items: itemsRemotos,
+          p_total: Number(datosPedido.total) || 0,
+          p_shipping_address: String(datosPedido.shipping_address || "").trim(),
+          p_notes: datosPedido.notes ? String(datosPedido.notes).trim() : null,
+          p_status: String(datosPedido.status || "pendiente"),
+        });
+
+        if (error) {
+          return { ok: false, error: error.message };
+        }
+        return { ok: true, data };
+      } catch (error) {
+        return { ok: false, error: error && error.message ? error.message : "Error de conexión al registrar pedido" };
+      }
+    },
+    async obtenerPedidos() {
+      if (!cliente) return null;
+      try {
+        const { data: sesion, error: errorSesion } = await cliente.auth.getSession();
+        if (errorSesion || !sesion || !sesion.session) return null;
+
+        const { data, error } = await cliente
+          .from("orders")
+          .select("id, status, total, shipping_address, notes, created_at, order_items(id, product_id, size, custom_text, quantity, unit_price)")
+          .order("created_at", { ascending: false });
+
+        if (error) {
+          console.warn("[EstampaHN] Error leyendo pedidos desde Supabase:", error.message);
+          return null;
+        }
+        return data;
+      } catch (error) {
+        console.warn("[EstampaHN] No se pudieron cargar los pedidos remotos:", error);
+        return null;
+      }
+    },
+    async actualizarEstadoPedido(orderId, estadoRemoto) {
+      if (!cliente || !orderId) return { ok: false, localOnly: true };
+      const estadosPermitidos = ["pendiente", "pagado", "enviado", "entregado", "cancelado"];
+      if (!estadosPermitidos.includes(estadoRemoto)) {
+        return { ok: false, error: "Estado de pedido inválido" };
+      }
+
+      try {
+        const { data: sesion, error: errorSesion } = await cliente.auth.getSession();
+        if (errorSesion || !sesion || !sesion.session) return { ok: false, localOnly: true };
+
+        const { error } = await cliente
+          .from("orders")
+          .update({ status: estadoRemoto })
+          .eq("id", orderId);
+
+        if (error) return { ok: false, error: error.message };
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error: error && error.message ? error.message : "Error actualizando pedido" };
       }
     },
   };
