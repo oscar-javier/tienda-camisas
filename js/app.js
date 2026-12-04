@@ -1118,21 +1118,85 @@
       registroPago = resultadoPago.pago;
     }
 
+    for (const itemCarrito of db.cart) {
+      const prodLocal = obtenerProductoPorId(itemCarrito.pid);
+      if (prodLocal && typeof prodLocal.stock === "number" && prodLocal.stock < itemCarrito.qty) {
+        return {
+          ok: false,
+          error: `Stock insuficiente para ${prodLocal.name} (disponible: ${prodLocal.stock}).`,
+        };
+      }
+    }
+
+    const contactoLimpio = {
+      name: contact.name.trim(),
+      email: contact.email.trim().toLowerCase(),
+      phone: contact.phone.trim(),
+      dept: contact.dept,
+      city: contact.city.trim(),
+      addr: contact.addr.trim(),
+    };
+
+    const desglosePreCheckout = calcularDesglosePedido(db.cart, {
+      coupon,
+      redeem,
+      u: usuarioActual,
+    });
+
+    let supabaseOrderId = null;
+    const apiSupa = window.EstampaSupabase;
+    if (usuarioActual && !S.qaRunning && apiSupa && typeof apiSupa.crearPedido === "function") {
+      const itemsParaServidor = db.cart
+        .map((item) => {
+          const prod = obtenerProductoPorId(item.pid);
+          if (!prod || !prod.supabaseId) return null;
+          return {
+            product_id: prod.supabaseId,
+            size: item.size || "M",
+            custom_text: item.text || "",
+            quantity: item.qty,
+            unit_price: calcularPrecioUnitarioCamisa(prod, item),
+          };
+        })
+        .filter(Boolean);
+
+      if (itemsParaServidor.length) {
+        const estadoRemoto = registroPago.method === "card" ? "pagado" : "pendiente";
+        const resRemoto = await apiSupa.crearPedido({
+          items: itemsParaServidor,
+          total: desglosePreCheckout.total,
+          shipping_address: `${contactoLimpio.dept}, ${contactoLimpio.city} - ${contactoLimpio.addr}`,
+          notes: `Cliente: ${contactoLimpio.name} | Tel: ${contactoLimpio.phone} | Pago: ${registroPago.method}`,
+          status: estadoRemoto,
+        });
+
+        if (!resRemoto.ok && !resRemoto.localOnly) {
+          return { ok: false, error: resRemoto.error || "No se pudo confirmar el pedido en el servidor." };
+        }
+        if (resRemoto.ok && resRemoto.data && resRemoto.data.order_id) {
+          supabaseOrderId = resRemoto.data.order_id;
+        }
+      }
+    }
+
+    for (const itemCarrito of db.cart) {
+      const prodLocal = obtenerProductoPorId(itemCarrito.pid);
+      if (prodLocal && typeof prodLocal.stock === "number") {
+        prodLocal.stock = Math.max(0, prodLocal.stock - itemCarrito.qty);
+      }
+    }
+
     const ordenCreada = createOrder({
       u: usuarioActual,
-      contact: {
-        name: contact.name.trim(),
-        email: contact.email.trim().toLowerCase(),
-        phone: contact.phone.trim(),
-        dept: contact.dept,
-        city: contact.city.trim(),
-        addr: contact.addr.trim(),
-      },
+      contact: contactoLimpio,
       pay: registroPago,
       coupon,
       redeem,
       items: db.cart,
     });
+    if (supabaseOrderId) {
+      ordenCreada.supabaseOrderId = supabaseOrderId;
+    }
 
     db.cart = [];
     mail(
