@@ -787,6 +787,8 @@
       if ((!resAuth || !resAuth.ok) && esAdministrador(u)) {
         const detalle = resAuth && resAuth.error ? resAuth.error : "sin respuesta";
         toast("Sesión local activa, pero Supabase Auth falló: " + detalle, "warn");
+      } else if (resAuth && resAuth.ok) {
+        void sincronizarPedidosSupabase();
       }
     }
     return { ok: true, user: u };
@@ -2561,19 +2563,35 @@
         cancelado: "Cancelado",
       };
       let huboCambios = false;
+      const esAdminActual = esAdministrador(usuarioActual);
       for (const ord of remotos) {
-        const yaExiste = db.orders.some((local) => local.supabaseOrderId === ord.id);
-        if (yaExiste) continue;
+        const estadoLocal = mapaEstado[ord.status] || "Pendiente de pago";
+        const esPedidoPropio = !esAdminActual || ord.es_propio !== false;
+        const nombreCliente = ord.customer_name || (esPedidoPropio ? usuarioActual.name : "Cliente Estampa HN");
+        const correoCliente = ord.customer_email || (esPedidoPropio ? usuarioActual.email : "");
+        const existente = db.orders.find((local) => local.supabaseOrderId === ord.id);
+        if (existente) {
+          if (existente.status !== estadoLocal) {
+            existente.status = estadoLocal;
+            huboCambios = true;
+          }
+          if (ord.customer_name && existente.contact && existente.contact.name !== ord.customer_name) {
+            existente.contact.name = ord.customer_name;
+            existente.contact.email = correoCliente;
+            huboCambios = true;
+          }
+          continue;
+        }
         db.orders.push({
           id: "supa_" + ord.id,
           supabaseOrderId: ord.id,
           no: "EHN-" + String(ord.id).slice(0, 6).toUpperCase(),
           ts: ord.created_at ? Date.parse(ord.created_at) || now() : now(),
-          userId: usuarioActual.id,
+          userId: esPedidoPropio ? usuarioActual.id : ord.user_id || "remoto",
           guest: false,
           contact: {
-            name: usuarioActual.name,
-            email: usuarioActual.email,
+            name: nombreCliente,
+            email: correoCliente,
             phone: "",
             dept: "",
             city: "",
@@ -3063,6 +3081,9 @@
     }
 
     toast("¡Bienvenido!", "ok");
+    if (location.pathname === "/login" && window.history && typeof window.history.replaceState === "function") {
+      window.history.replaceState(null, "", "/");
+    }
     const regresarAlCheckout = db.cart.length && S.back === "checkout";
     S.back = "";
     if (regresarAlCheckout) {

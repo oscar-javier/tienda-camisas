@@ -230,17 +230,43 @@
       try {
         const { data: sesion, error: errorSesion } = await cliente.auth.getSession();
         if (errorSesion || !sesion || !sesion.session) return null;
+        const uidActual = sesion.session.user ? sesion.session.user.id : null;
 
         const { data, error } = await cliente
           .from("orders")
-          .select("id, status, total, shipping_address, notes, created_at, order_items(id, product_id, size, custom_text, quantity, unit_price)")
+          .select("id, user_id, status, total, shipping_address, notes, created_at, order_items(id, product_id, size, custom_text, quantity, unit_price)")
           .order("created_at", { ascending: false });
 
         if (error) {
           console.warn("[EstampaHN] Error leyendo pedidos desde Supabase:", error.message);
           return null;
         }
-        return data;
+
+        const lista = Array.isArray(data) ? data : [];
+        const userIds = Array.from(new Set(lista.map((o) => o.user_id).filter(Boolean)));
+        const mapaPerfiles = {};
+        if (userIds.length) {
+          try {
+            const { data: perfiles } = await cliente
+              .from("profiles")
+              .select("id, full_name, email")
+              .in("id", userIds);
+            if (Array.isArray(perfiles)) {
+              for (const p of perfiles) {
+                mapaPerfiles[p.id] = p;
+              }
+            }
+          } catch (_) {}
+        }
+
+        return lista.map((ord) => {
+          const perfil = ord.user_id ? mapaPerfiles[ord.user_id] : null;
+          return Object.assign({}, ord, {
+            es_propio: Boolean(uidActual && ord.user_id === uidActual),
+            customer_name: perfil && perfil.full_name ? perfil.full_name : "",
+            customer_email: perfil && perfil.email ? perfil.email : "",
+          });
+        });
       } catch (error) {
         console.warn("[EstampaHN] No se pudieron cargar los pedidos remotos:", error);
         return null;
