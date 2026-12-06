@@ -676,6 +676,13 @@
     const pe = pwErr(password);
     if (pe) return { ok: false, error: pe };
     if (db.users.some((u) => u.email === email)) return { ok: false, error: "Ese correo ya está registrado." };
+    const apiSupa = window.EstampaSupabase;
+    if (!S.qaRunning && apiSupa && typeof apiSupa.registrarUsuario === "function") {
+      const resReg = await apiSupa.registrarUsuario(name, email, password);
+      if (!resReg.ok && !resReg.localOnly && resReg.error && !/already registered/i.test(resReg.error)) {
+        return { ok: false, error: resReg.error };
+      }
+    }
     const salt = rndHex(16);
     const u = {
       id: uid("u"),
@@ -2537,6 +2544,97 @@
     S.accessRole = null;
     if (window.perfilesAcceso.listarDisponibles().some((perfil) => perfil.rutaAcceso === location.hash)) {
       history.replaceState(null, "", location.pathname + location.search);
+    }
+  }
+  async function sincronizarPedidosSupabase() {
+    const api = window.EstampaSupabase;
+    const usuarioActual = user();
+    if (!usuarioActual || S.qaRunning || !api || typeof api.obtenerPedidos !== "function") return;
+    try {
+      const remotos = await api.obtenerPedidos();
+      if (!Array.isArray(remotos) || !remotos.length) return;
+      const mapaEstado = {
+        pagado: "Pagado",
+        pendiente: "Pendiente de pago",
+        enviado: "Enviado",
+        entregado: "Entregado",
+        cancelado: "Cancelado",
+      };
+      let huboCambios = false;
+      for (const ord of remotos) {
+        const yaExiste = db.orders.some((local) => local.supabaseOrderId === ord.id);
+        if (yaExiste) continue;
+        db.orders.push({
+          id: "supa_" + ord.id,
+          supabaseOrderId: ord.id,
+          no: "EHN-" + String(ord.id).slice(0, 6).toUpperCase(),
+          ts: ord.created_at ? Date.parse(ord.created_at) || now() : now(),
+          userId: usuarioActual.id,
+          guest: false,
+          contact: {
+            name: usuarioActual.name,
+            email: usuarioActual.email,
+            phone: "",
+            dept: "",
+            city: "",
+            addr: ord.shipping_address || "",
+          },
+          items: Array.isArray(ord.order_items)
+            ? ord.order_items.map((it) => ({
+                pid: it.product_id,
+                name: "Camisa personalizada",
+                color: "",
+                size: it.size || "M",
+                design: "",
+                text: it.custom_text || "",
+                qty: it.quantity || 1,
+                unit: Number(it.unit_price) || 0,
+              }))
+            : [],
+          subtotal: Number(ord.total) || 0,
+          cd: 0,
+          coupon: null,
+          usedPts: 0,
+          pr: 0,
+          ship: 0,
+          total: Number(ord.total) || 0,
+          isv: 0,
+          earn: 0,
+          pay: { method: "card", brand: "Supabase", last4: "SYNC" },
+          status: mapaEstado[ord.status] || "Pendiente de pago",
+        });
+        huboCambios = true;
+      }
+      if (huboCambios) {
+        save();
+        if (["account", "admin"].includes(S.view)) renderMain();
+      }
+    } catch (error) {
+      console.warn("[EstampaHN] No se pudieron sincronizar pedidos remotos:", error);
+    }
+  }
+
+  function aplicarRutaPathnameInicial() {
+    const ruta = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
+    if (ruta === "/login") {
+      S.accessRole = null;
+      S.view = "auth";
+      S.authMode = "login";
+    } else if (ruta === "/admin") {
+      const usuarioActual = user();
+      if (esAdministrador(usuarioActual)) {
+        S.view = "admin";
+      } else {
+        S.accessRole = "admin";
+        S.view = "access";
+        S.authMode = "login";
+      }
+    }
+  }
+
+  function registrarServiceWorkerPwa() {
+    if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
   }
   function actualizarVistaPorHash() {
