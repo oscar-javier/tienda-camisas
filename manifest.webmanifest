@@ -1,0 +1,26 @@
+{
+  "name": "Estampa HN - Camisas Personalizadas",
+  "short_name": "Estampa HN",
+  "description": "Tienda en línea de camisas personalizadas en Honduras con diseño a medida, catálogo en tiempo real y seguimiento de pedidos.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#14213d",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

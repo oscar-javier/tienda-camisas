@@ -21,7 +21,22 @@
     disponible() {
       return Boolean(cliente);
     },
-    async iniciarSesion(email, password) {
+    async registrarUsuario(name, email, password) {
+      if (!cliente) return { ok: false, localOnly: true };
+      try {
+        const { data, error } = await cliente.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: name } },
+        });
+        if (error) {
+          return { ok: false, error: error.message };
+        }
+        return { ok: true, user: data ? data.user : null };
+      } catch (error) {
+        return { ok: false, error: error && error.message ? error.message : "Error de red al registrar cuenta" };
+      }
+    },    async iniciarSesion(email, password) {
       if (!cliente) return { ok: false, error: "Cliente Supabase no disponible" };
       try {
         const { error } = await cliente.auth.signInWithPassword({ email, password });
