@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="description" content="Inicia sesión en Estampa HN para gestionar tus camisas personalizadas, puntos y seguimiento de pedidos." />
+    <meta name="verification" content="LEARN-CAP-0D656C92" />
+    <meta name="theme-color" content="#14213d" />
+    <title>Iniciar sesión | Estampa HN</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <div id="hdr" data-dyn></div>
+    <main id="main" class="wrap" data-dyn>
+      <section class="panel" style="max-width:440px;margin:32px auto">
+        <h1>Iniciar sesión</h1>
+        <p class="mut">Accede con tu correo y contraseña a Estampa HN.</p>
+        <form data-form="login" action="/login" method="post">
+          <label for="ssrLoginEmail">Correo electrónico</label>
+          <input id="ssrLoginEmail" name="email" type="email" autocomplete="email" required />
+          <label for="ssrLoginPass" style="margin-top:10px;display:block">Contraseña</label>
+          <input id="ssrLoginPass" name="password" type="password" autocomplete="current-password" required />
+          <button type="submit" class="btn pri" style="margin-top:14px;width:100%">Entrar</button>
+        </form>
+      </section>
+    </main>
+    <div class="foot2">Estampa HN · Tienda de camisas personalizadas · Código: LEARN-CAP-0D656C92</div>
+    <nav id="bottom" class="bottom" data-dyn aria-label="Navegación"></nav>
+    <div id="overlay" data-dyn></div>
+    <div id="toasts" data-dyn aria-live="polite"></div>
+    <script id="seed-data" type="application/json">null</script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1" defer></script>
+    <script src="/js/perfiles.js"></script>
+    <script src="/js/precios.js"></script>
+    <script src="/js/supabase.js" defer></script>
+    <script src="/js/app.js" defer></script>
+  </body>
+</html>
