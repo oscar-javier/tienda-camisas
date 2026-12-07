@@ -151,7 +151,7 @@ async function main() {
         return (
           db &&
           db.products.length === 16 &&
-          db.users.some((user) => user.email === "demo@estampa.hn") &&
+          db.users.some((user) => user.email === "cliente@estampahn.hn") &&
           document.querySelector('form[data-form="restrictedAccess"]')
         );
       },

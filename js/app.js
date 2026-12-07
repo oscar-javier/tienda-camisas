@@ -482,7 +482,8 @@
       usuariosMock.push(await crearUsuarioSemilla(nombre, correo, "Camisa123!", verificado));
     }
 
-    generarPedidosIniciales([demo, demo, demo, demo, demo, ...usuariosMock, ...usuariosMock, nuevo], mulberry(42));
+    const cuentaClienteBase = db.users[0] || nuevo;
+    generarPedidosIniciales([cuentaClienteBase, cuentaClienteBase, cuentaClienteBase, cuentaClienteBase, cuentaClienteBase, ...usuariosMock, ...usuariosMock, nuevo], mulberry(42));
     sendVerification(nuevo, true);
     db.mails.forEach((m) => (m.read = true));
     save();
