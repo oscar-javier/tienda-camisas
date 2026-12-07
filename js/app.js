@@ -562,6 +562,8 @@
     const api = window.EstampaSupabase;
     if (
       S.qaRunning ||
+      location.hash === "#tester" ||
+      location.hash === "#autotest" ||
       !api ||
       typeof api.disponible !== "function" ||
       !api.disponible() ||
