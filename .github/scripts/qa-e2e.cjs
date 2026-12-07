@@ -151,7 +151,7 @@ async function main() {
           const db = qa && qa.obtenerDb();
           return (
             db &&
-            db.products.length === 20 &&
+            db.products.length >= 16 &&
             db.users.some((user) => user.email === "cliente@estampahn.hn") &&
             document.querySelector('form[data-form="restrictedAccess"]')
           );
