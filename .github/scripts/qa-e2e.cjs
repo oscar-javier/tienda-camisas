@@ -144,20 +144,37 @@ async function main() {
       window.location.hash = "#tester";
     });
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.waitForFunction(
-      () => {
+    try {
+      await page.waitForFunction(
+        () => {
+          const qa = window.__EstampaQA;
+          const db = qa && qa.obtenerDb();
+          return (
+            db &&
+            db.products.length === 16 &&
+            db.users.some((user) => user.email === "cliente@estampahn.hn") &&
+            document.querySelector('form[data-form="restrictedAccess"]')
+          );
+        },
+        null,
+        { timeout: 15000 },
+      );
+    } catch (err) {
+      const diag = await page.evaluate(() => {
         const qa = window.__EstampaQA;
         const db = qa && qa.obtenerDb();
-        return (
-          db &&
-          db.products.length === 16 &&
-          db.users.some((user) => user.email === "demo@estampa.hn") &&
-          document.querySelector('form[data-form="restrictedAccess"]')
-        );
-      },
-      null,
-      { timeout: 30000 },
-    );
+        return {
+          hash: window.location.hash,
+          hasQA: Boolean(qa),
+          hasDb: Boolean(db),
+          productsLen: db && Array.isArray(db.products) ? db.products.length : null,
+          users: db && Array.isArray(db.users) ? db.users.map((u) => u.email) : null,
+          hasForm: Boolean(document.querySelector('form[data-form="restrictedAccess"]')),
+          bodySnippet: document.body ? document.body.innerText.slice(0, 200) : "",
+        };
+      });
+      throw new Error("Reload diag: " + JSON.stringify(diag) + " | pageErrors: " + JSON.stringify(pageErrors));
+    }
 
     if (pageErrors.length) {
       throw new Error("Browser page errors during QA, access checks, or storage recovery: " + pageErrors.join("; "));
