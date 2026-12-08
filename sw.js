@@ -1,4 +1,4 @@
-const CACHE_NAME = "estampa-hn-v1";
+const CACHE_NAME = "estampa-hn-v2";
 const ASSETS_CORE = [
   "/",
   "/index.html",
@@ -6,6 +6,9 @@ const ASSETS_CORE = [
   "/css/styles.css",
   "/js/perfiles.js",
   "/js/precios.js",
+  "/js/carrito.js",
+  "/js/catalogo.js",
+  "/js/admin.js",
   "/js/supabase.js",
   "/js/app.js",
   "/manifest.webmanifest",

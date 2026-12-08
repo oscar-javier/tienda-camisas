@@ -1133,57 +1133,10 @@
     save();
     return { ok: true, order: ordenCreada };
   }
-  const INDICE_BUSQUEDA_PRODUCTOS = new WeakMap();
-  const ORDEN_CATALOGO = {
-    precioAscendente: "pa",
-    precioDescendente: "pd",
-    nombreAscendente: "n",
-    mejorValorados: "r",
-  };
-
-  function obtenerTextoIndexadoProducto(producto) {
-    let textoIndexado = INDICE_BUSQUEDA_PRODUCTOS.get(producto);
-    if (!textoIndexado) {
-      textoIndexado = norm(`${producto.name} ${producto.cat} ${producto.tags}`);
-      INDICE_BUSQUEDA_PRODUCTOS.set(producto, textoIndexado);
-    }
-    return textoIndexado;
-  }
-
-  function coincideFiltrosProducto(producto, filtros, palabrasBusqueda) {
-    if (filtros.cat && producto.cat !== filtros.cat) return false;
-    if (filtros.color && !producto.colors.includes(filtros.color)) return false;
-    if (filtros.size && !producto.sizes.includes(filtros.size)) return false;
-    if (filtros.min !== "" && filtros.min != null && producto.price < Number(filtros.min)) return false;
-    if (filtros.max !== "" && filtros.max != null && producto.price > Number(filtros.max)) return false;
-
-    if (palabrasBusqueda.length > 0) {
-      const textoProducto = obtenerTextoIndexadoProducto(producto);
-      return palabrasBusqueda.every((palabra) => textoProducto.includes(palabra));
-    }
-    return true;
-  }
-
-  function ordenarProductos(productos, criterioOrden) {
-    if (criterioOrden === ORDEN_CATALOGO.precioAscendente) {
-      productos.sort((a, b) => a.price - b.price);
-    } else if (criterioOrden === ORDEN_CATALOGO.precioDescendente) {
-      productos.sort((a, b) => b.price - a.price);
-    } else if (criterioOrden === ORDEN_CATALOGO.nombreAscendente) {
-      productos.sort((a, b) => a.name.localeCompare(b.name, "es"));
-    } else if (criterioOrden === ORDEN_CATALOGO.mejorValorados) {
-      productos.sort((a, b) => b.rating - a.rating);
-    }
-    return productos;
-  }
-
-  function buscarYOrdenarProductos(productos, filtros) {
-    const palabrasBusqueda = norm(filtros.q).split(/\s+/).filter(Boolean);
-    const filtrados = productos.filter((producto) => producto.active !== false).filter((producto) =>
-      coincideFiltrosProducto(producto, filtros, palabrasBusqueda),
-    );
-    return ordenarProductos(filtrados, filtros.sort || "rel");
-  }
+  const ORDEN_CATALOGO = window.EstampaCatalogo.ORDEN_CATALOGO;
+  const coincideFiltrosProducto = window.EstampaCatalogo.coincideFiltrosProducto;
+  const ordenarProductos = window.EstampaCatalogo.ordenarProductos;
+  const buscarYOrdenarProductos = window.EstampaCatalogo.buscarYOrdenarProductos;
   const search = buscarYOrdenarProductos;
 
   function verificarConsistenciaPuntos(usuario) {
@@ -1846,23 +1799,7 @@
     );
   }
 
-  function validarPrecioYStock(precioCrudo, stockCrudo) {
-    if (String(precioCrudo || "").trim() === "") {
-      return { ok: false, error: "Ingresa un precio válido (mínimo L 1)." };
-    }
-    const precio = Number(precioCrudo);
-    if (!Number.isFinite(precio) || precio < 1) {
-      return { ok: false, error: "El precio debe ser de al menos L 1." };
-    }
-    if (String(stockCrudo == null ? "" : stockCrudo).trim() === "") {
-      return { ok: false, error: "Ingresa el stock disponible." };
-    }
-    const stock = Number(stockCrudo);
-    if (!Number.isInteger(stock) || stock < 0) {
-      return { ok: false, error: "El stock debe ser un entero mayor o igual a 0." };
-    }
-    return { ok: true, precio, stock };
-  }
+  const validarPrecioYStock = window.EstampaAdmin.validarPrecioYStock;
 
   function procesarFormularioCrearProducto(formulario) {
     if (!esAdministrador(user())) {
