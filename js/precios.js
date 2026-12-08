@@ -32,4 +32,11 @@
     REGLAS_PRECIO,
     calcularPrecioUnitarioCamisa,
   });
+
+  if (typeof module === "object" && module.exports) {
+    module.exports = apiPrecios;
+  }
+  if (typeof globalThis !== "undefined" && globalThis.window) {
+    globalThis.window.EstampaPrecios = apiPrecios;
+  }
 })();
