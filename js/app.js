@@ -803,136 +803,50 @@
     db.session = null;
     save();
   }
-  const cleanText = (t) =>
-    String(t || "")
-      .replace(/[^\p{L}\p{N} .,!¡?¿&'\-]/gu, "")
-      .slice(0, 20)
-      .trim();
+  const cleanText = window.EstampaCarrito.limpiarTextoPersonalizado;
   const unitPrice = calcularPrecioUnitarioCamisa;
+
+  window.EstampaCarrito.suscribir(({ totalUnidades }) => {
+    const badge = document.querySelector("[data-cart-count]");
+    if (badge) badge.textContent = String(totalUnidades);
+  });
+
   function agregarAlCarrito(itemSolicitado) {
     const producto = obtenerProductoPorId(itemSolicitado.pid);
-    if (!producto) return { ok: false, error: "Producto inexistente." };
-    if (!producto.colors.includes(itemSolicitado.color)) return { ok: false, error: "Color no disponible." };
-    if (!producto.sizes.includes(itemSolicitado.size)) return { ok: false, error: "Talla no disponible." };
-
-    const disenoSeleccionado = DESIGNS.some((d) => d[0] === (itemSolicitado.design || ""))
-      ? itemSolicitado.design || ""
-      : producto.design;
-    const textoPersonalizado = cleanText(itemSolicitado.text);
-    const cantidad = Math.max(
-      LIMITES_CARRITO.cantidadMinima,
-      Math.min(
-        LIMITES_CARRITO.cantidadMaxima,
-        parseInt(itemSolicitado.qty) || LIMITES_CARRITO.cantidadMinima,
-      ),
-    );
-
-    const lineaExistente = db.cart.find(
-      (linea) =>
-        linea.pid === producto.id &&
-        linea.color === itemSolicitado.color &&
-        linea.size === itemSolicitado.size &&
-        linea.design === disenoSeleccionado &&
-        linea.text === textoPersonalizado,
-    );
-
-    if (lineaExistente) {
-      lineaExistente.qty = Math.min(LIMITES_CARRITO.cantidadMaxima, lineaExistente.qty + cantidad);
-    } else {
-      db.cart.push({
-        pid: producto.id,
-        color: itemSolicitado.color,
-        size: itemSolicitado.size,
-        design: disenoSeleccionado,
-        text: textoPersonalizado,
-        qty: cantidad,
-      });
-    }
-    save();
-    return { ok: true };
+    const resultado = window.EstampaCarrito.agregarItem(db.cart, itemSolicitado, {
+      producto,
+      disenosValidos: DESIGNS,
+    });
+    if (resultado.ok) save();
+    return resultado;
   }
   const cartAdd = agregarAlCarrito;
 
   function actualizarCantidadCarrito(indice, nuevaCantidad) {
-    const linea = db.cart[indice];
-    if (!linea) return;
-    linea.qty = Math.max(0, Math.min(LIMITES_CARRITO.cantidadMaxima, nuevaCantidad));
-    if (linea.qty === 0) db.cart.splice(indice, 1);
-    save();
+    if (window.EstampaCarrito.actualizarCantidad(db.cart, indice, nuevaCantidad)) {
+      save();
+    }
   }
   const cartSet = actualizarCantidadCarrito;
+
   function cartLines(items) {
-    return items
-      .map((it) => {
-        const p = P(it.pid);
-        if (!p) return null;
-        const unit = unitPrice(p, it);
-        return { ...it, p, unit, line: r2(unit * it.qty) };
-      })
-      .filter(Boolean);
+    return window.EstampaCarrito.construirLineas(items, P);
   }
+
   function calcularDescuentoCupon(subtotal, codigoCupon) {
-    if (!codigoCupon) return { coupon: null, descuento: 0 };
-    const codigoNormalizado = String(codigoCupon).trim().toUpperCase();
-    const cuponActivo = db.coupons.find((item) => item.code === codigoNormalizado && item.active) || null;
-    const descuento = cuponActivo ? r2((subtotal * cuponActivo.pct) / 100) : 0;
-    return { coupon: cuponActivo, descuento };
+    return window.EstampaCarrito.calcularDescuentoCupon(subtotal, codigoCupon, db.coupons);
   }
-  function calcularDescuentoPuntos(montoDisponible, puntosSolicitados, usuario) {
-    const monto = Number(montoDisponible);
-    const puntosSolicitadosEnteros = Number(puntosSolicitados);
-    if (
-      !usuario ||
-      !usuario.verified ||
-      !Number.isFinite(monto) ||
-      monto < 0 ||
-      !Number.isFinite(puntosSolicitadosEnteros) ||
-      puntosSolicitadosEnteros <= 0
-    ) {
-      return { puntosUsados: 0, descuento: 0 };
-    }
-    const topePuntosPorPedido = Math.floor(
-      monto * REGLAS_PRECIO.porcentajeMaximoCanje * REGLAS_PRECIO.puntosPorLempiraCanjeado,
-    );
-    const puntosUsados = Math.max(
-      0,
-      Math.min(Math.floor(puntosSolicitadosEnteros), usuario.points, topePuntosPorPedido),
-    );
-    return {
-      puntosUsados,
-      descuento: r2(puntosUsados / REGLAS_PRECIO.puntosPorLempiraCanjeado),
-    };
-  }
+
+  const calcularDescuentoPuntos = window.EstampaCarrito.calcularDescuentoPuntos;
+
   function calcularDesglosePedido(items, { coupon = "", redeem = 0, u = null } = {}) {
-    const lines = cartLines(items);
-    const subtotal = r2(lines.reduce((acumulado, linea) => acumulado + linea.line, 0));
-
-    const { coupon: cuponAplicado, descuento: descuentoCupon } = calcularDescuentoCupon(subtotal, coupon);
-    const subtotalTrasCupon = r2(subtotal - descuentoCupon);
-
-    const { puntosUsados, descuento: descuentoPuntos } = calcularDescuentoPuntos(
-      subtotalTrasCupon,
+    return window.EstampaCarrito.calcularDesglose(items, {
+      coupon,
       redeem,
       u,
-    );
-    const subtotalNeto = r2(subtotalTrasCupon - descuentoPuntos);
-
-    const costoEnvio =
-      lines.length === 0 ? 0 : subtotalNeto >= REGLAS_PRECIO.montoEnvioGratis ? 0 : REGLAS_PRECIO.costoEnvioEstandar;
-    const total = r2(subtotalNeto + costoEnvio);
-
-    return {
-      lines,
-      subtotal,
-      coupon: cuponAplicado,
-      cd: descuentoCupon,
-      usedPts: puntosUsados,
-      pr: descuentoPuntos,
-      ship: costoEnvio,
-      total,
-      isv: r2(total * REGLAS_PRECIO.factorIsvIncluido),
-      earn: Math.floor(subtotalNeto / REGLAS_PRECIO.lempirasPorPuntoGanado),
-    };
+      resolverProducto: P,
+      cuponesDisponibles: db.coupons,
+    });
   }
   const totals = calcularDesglosePedido;
   function registrarCanjePuntos(usuario, puntosCanjeados, numeroOrden, fechaMarca) {

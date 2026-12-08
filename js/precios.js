@@ -28,7 +28,7 @@
     return precioFinal;
   }
 
-  window.EstampaPrecios = Object.freeze({
+  const apiPrecios = Object.freeze({
     REGLAS_PRECIO,
     calcularPrecioUnitarioCamisa,
   });
