@@ -120,7 +120,7 @@
       LIMITES_CARRITO.cantidadMinima,
       Math.min(
         LIMITES_CARRITO.cantidadMaxima,
-        parseInt(itemSolicitado.qty, 10) || LIMITES_CARRITO.cantidadMinima,
+        Number.parseInt(itemSolicitado.qty, 10) || LIMITES_CARRITO.cantidadMinima,
       ),
     );
 

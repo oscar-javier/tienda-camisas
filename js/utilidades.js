@@ -23,7 +23,12 @@
   }
 
   function esCorreoValido(correo) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(correo ?? "").trim());
+    const valor = String(correo ?? "").trim();
+    if (!valor || valor.length > 254 || /\s/.test(valor)) return false;
+    const partes = valor.split("@");
+    if (partes.length !== 2) return false;
+    const [usuario, dominio] = partes;
+    return Boolean(usuario && dominio && !dominio.startsWith(".") && !dominio.endsWith(".") && dominio.includes("."));
   }
 
   const apiUtilidades = {
