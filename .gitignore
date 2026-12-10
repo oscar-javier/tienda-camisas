@@ -8,3 +8,7 @@ config.secret.js
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Reportes temporales generados por c8
+coverage/lcov-report/
+coverage/tmp/
