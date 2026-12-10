@@ -37,6 +37,30 @@ jobs:
       - name: Run unit tests
         run: node --test tests/*.test.js
 
+      - name: Validate health endpoint and container config
+        run: |
+          node --check api/health.js
+          node -e '
+            const assert = require("node:assert/strict");
+            const health = require("./api/health.js");
+            let body = null;
+            const res = {
+              headers: {},
+              statusCode: 0,
+              setHeader(k, v) { this.headers[k] = v; },
+              json(data) { body = data; return data; },
+              end(raw) { body = JSON.parse(raw); return body; }
+            };
+            health({}, res);
+            assert.equal(res.statusCode, 200);
+            assert.equal(body.status, "ok");
+            assert.equal(body.service, "estampa-hn");
+            assert.equal(typeof body.supabaseConfigured, "boolean");
+          '
+          test -f Dockerfile
+          test -f nginx.conf
+          test -f .dockerignore
+
 
       - name: Check patch formatting
         shell: bash

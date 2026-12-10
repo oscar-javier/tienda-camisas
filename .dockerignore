@@ -1,0 +1,8 @@
+.git
+.github
+docs
+sql
+tests
+node_modules
+*.md
+verificacion.txt
