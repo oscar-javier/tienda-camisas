@@ -100,7 +100,11 @@
             .toLowerCase()
             .replace(/[^a-z0-9]/g, "");
           const extension = extensionArchivo || (archivo.type === "image/jpeg" ? "jpg" : archivo.type.split("/")[1]);
-          const rutaArchivo = `camisas/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+          const sufijoAleatorio =
+            globalThis.crypto && typeof globalThis.crypto.randomUUID === "function"
+              ? globalThis.crypto.randomUUID().slice(0, 8)
+              : Date.now().toString(36);
+          const rutaArchivo = `camisas/${Date.now()}-${sufijoAleatorio}.${extension}`;
 
           const { error: errorSubida } = await cliente.storage
             .from(BUCKET_PRODUCTOS)
