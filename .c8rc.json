@@ -1,0 +1,14 @@
+{
+  "all": true,
+  "include": [
+    "js/utilidades.js",
+    "js/perfiles.js",
+    "js/precios.js",
+    "js/carrito.js",
+    "js/catalogo.js",
+    "js/admin.js",
+    "js/supabase.js"
+  ],
+  "reporter": ["lcov", "text-summary"],
+  "report-dir": "coverage"
+}
