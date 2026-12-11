@@ -12,6 +12,7 @@ const {
 test("formatearMoneda formatea valores numericos y maneja entradas invalidas", () => {
   assert.equal(formatearMoneda(350), "L 350.00");
   assert.equal(formatearMoneda(199.5), "L 199.50");
+  assert.equal(formatearMoneda(1000), "L 1,000.00");
   assert.equal(formatearMoneda("no-valido"), "L 0.00");
 });
 

@@ -29,9 +29,15 @@ jobs:
 
       - name: Check JavaScript syntax
         run: |
+          node --check js/utilidades.js
           node --check js/perfiles.js
           node --check js/precios.js
+          node --check js/carrito.js
+          node --check js/catalogo.js
+          node --check js/admin.js
           node --check js/supabase.js
+          node --check js/dominio-datos.js
+          node --check js/vistas.js
           node --check js/app.js
           node --check js/qa.js
       - name: Run unit tests
