@@ -1,4 +1,4 @@
-﻿const { verificarLimitePeticiones } = require("./_rate-limit.js");
+const { verificarLimitePeticiones } = require("./_rate-limit.js");
 
 module.exports = function handler(req, res) {
   const limite = verificarLimitePeticiones(req, res, { limite: 20, ventanaMs: 60_000 });

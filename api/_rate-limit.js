@@ -1,4 +1,4 @@
-﻿const registrosPorIp = new Map();
+const registrosPorIp = new Map();
 
 function obtenerIpCliente(req) {
   const forwarded = req && req.headers && req.headers["x-forwarded-for"];
