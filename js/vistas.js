@@ -1238,4 +1238,3 @@
         (JSON.stringify(db).length / 1024).toFixed(0) +
         " KB";
   }
-
