@@ -83,3 +83,44 @@ test("registrarCriterioOrden permite extender los criterios sin modificar el nú
 
   assert.deepEqual(ordenados.map((producto) => producto.id), ["p1", "p2", "p3"]);
 });
+
+test("crearCacheCatalogo devuelve cache-fresh dentro del TTL sin repetir consultas", async () => {
+  let ahora = 1000;
+  let llamadas = 0;
+  const cache = require("../js/catalogo.js").crearCacheCatalogo({ ttlMs: 5000, staleMs: 10000, reloj: () => ahora });
+  const fetcher = async () => {
+    llamadas += 1;
+    return [{ id: "p1", name: "Camisa" }];
+  };
+
+  const r1 = await cache.obtener(fetcher);
+  assert.equal(r1.origen, "network");
+  assert.equal(llamadas, 1);
+
+  ahora = 4000;
+  const r2 = await cache.obtener(fetcher);
+  assert.equal(r2.origen, "cache-fresh");
+  assert.equal(llamadas, 1);
+});
+
+test("crearCacheCatalogo aplica Stale-While-Revalidate cuando vence el TTL dentro de ventana stale", async () => {
+  let ahora = 1000;
+  let version = 1;
+  const cache = require("../js/catalogo.js").crearCacheCatalogo({ ttlMs: 5000, staleMs: 10000, reloj: () => ahora });
+
+  await cache.obtener(async () => [{ id: "p1", version }]);
+  ahora = 8000;
+  version = 2;
+
+  let revalidado = null;
+  const rStale = await cache.obtener(
+    async () => [{ id: "p1", version }],
+    { onRevalidate: (datos) => { revalidado = datos; } },
+  );
+
+  assert.equal(rStale.origen, "cache-stale");
+  assert.equal(rStale.datos[0].version, 1);
+
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(revalidado[0].version, 2);
+});

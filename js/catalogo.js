@@ -1,4 +1,4 @@
-(function (root, factory) {
+﻿(function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) {
     module.exports = api;
@@ -10,6 +10,8 @@
   "use strict";
 
   const INDICE_BUSQUEDA_PRODUCTOS = new WeakMap();
+  const TTL_CACHE_CATALOGO_MS = 60 * 1000;
+  const VENTANA_STALE_MS = 5 * 60 * 1000;
 
   const ORDEN_CATALOGO = Object.freeze({
     precioAscendente: "pa",
@@ -25,7 +27,6 @@
       .replace(/[\u0300-\u036f]/g, "")
       .trim();
 
-  // Registro extensible de comparadores de ordenamiento (Principio Abierto/Cerrado - OCP)
   const comparadoresOrden = new Map([
     [ORDEN_CATALOGO.precioAscendente, (a, b) => a.price - b.price],
     [ORDEN_CATALOGO.precioDescendente, (a, b) => b.price - a.price],
@@ -80,12 +81,92 @@
     return ordenarProductos(filtrados, filtros.sort || "rel");
   }
 
+  function crearCacheCatalogo({
+    ttlMs = TTL_CACHE_CATALOGO_MS,
+    staleMs = VENTANA_STALE_MS,
+    reloj = () => Date.now(),
+  } = {}) {
+    let entrada = null;
+    let promesaEnVuelo = null;
+
+    function guardar(datos) {
+      if (!Array.isArray(datos)) return null;
+      entrada = {
+        datos: [...datos],
+        actualizadoEn: reloj(),
+      };
+      return [...entrada.datos];
+    }
+
+    function invalidar() {
+      entrada = null;
+    }
+
+    function estado() {
+      if (!entrada) return { estado: "miss", datos: null };
+      const edad = reloj() - entrada.actualizadoEn;
+      if (edad <= ttlMs) {
+        return { estado: "fresh", datos: [...entrada.datos] };
+      }
+      if (edad <= ttlMs + staleMs) {
+        return { estado: "stale", datos: [...entrada.datos] };
+      }
+      return { estado: "expired", datos: null };
+    }
+
+    async function obtener(fetcher, { onRevalidate } = {}) {
+      const actual = estado();
+      if (actual.estado === "fresh") {
+        return { datos: actual.datos, origen: "cache-fresh" };
+      }
+
+      const ejecutarFetch = () => {
+        if (!promesaEnVuelo) {
+          promesaEnVuelo = Promise.resolve()
+            .then(() => fetcher())
+            .then((remoto) => {
+              if (Array.isArray(remoto)) {
+                const copia = guardar(remoto);
+                if (typeof onRevalidate === "function") {
+                  onRevalidate(copia);
+                }
+                return copia;
+              }
+              return null;
+            })
+            .finally(() => {
+              promesaEnVuelo = null;
+            });
+        }
+        return promesaEnVuelo;
+      };
+
+      if (actual.estado === "stale") {
+        void ejecutarFetch().catch(() => {});
+        return { datos: actual.datos, origen: "cache-stale" };
+      }
+
+      const frescos = await ejecutarFetch();
+      return { datos: frescos, origen: "network" };
+    }
+
+    return Object.freeze({
+      guardar,
+      invalidar,
+      estado,
+      obtener,
+    });
+  }
+
   return Object.freeze({
     ORDEN_CATALOGO,
+    TTL_CACHE_CATALOGO_MS,
+    VENTANA_STALE_MS,
     normalizarTexto,
     registrarCriterioOrden,
     coincideFiltrosProducto,
     ordenarProductos,
     buscarYOrdenarProductos,
+    crearCacheCatalogo,
   });
 });
