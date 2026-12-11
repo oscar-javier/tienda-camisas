@@ -1060,11 +1060,11 @@
   async function runTests(only) {
     if (S.qaRunning) return;
     S.qaRunning = true;
-    FAST = true;
+    globalThis.FAST = true;
     try {
       await cargarSuiteQA();
     } catch (error) {
-      FAST = false;
+      globalThis.FAST = false;
       S.qaRunning = false;
       toast("No se pudieron cargar las pruebas QA: " + error.message, "err");
       renderQaResults();
@@ -1092,7 +1092,7 @@
     }
     db = JSON.parse(snap);
     save();
-    FAST = false;
+    globalThis.FAST = false;
     S.qaRunning = false;
     renderQaResults();
     renderHeader();

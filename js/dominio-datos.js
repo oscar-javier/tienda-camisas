@@ -186,7 +186,7 @@
       points: 0,
       pending: 0,
       ledger: [],
-      createdAt: now() - Math.floor(Math.random() * 60) * 864e5,
+      createdAt: now() - (crypto.getRandomValues(new Uint32Array(1))[0] % (60)) * 864e5,
       verify: null,
     };
     db.users.push(usuario);
@@ -488,7 +488,7 @@
       guardado ? "Producto guardado localmente" : "Producto actualizado, pero no se pudo guardar localmente.",
       guardado ? "ok" : "warn",
     );
-    sincronizarProductoSupabaseEnSegundoPlano(producto, archivoImagen);
+    void sincronizarProductoSupabaseEnSegundoPlano(producto, archivoImagen);
   }
   var user = () => {
     const s = db.session;
@@ -842,7 +842,7 @@
     if (String(datosPago.holder || "").trim().length < 2) {
       return { ok: false, error: "Escribe el nombre que aparece en la tarjeta." };
     }
-    if (!FAST) await sleep(900);
+    if (!globalThis.FAST) await sleep(900);
     if (numeroLimpio === TARJETAS_PRUEBA.rechazada) {
       return { ok: false, error: "Pago rechazado por el banco emisor." };
     }

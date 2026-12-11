@@ -12,8 +12,8 @@
   var norm = normalizarTexto;
   var fdate = (t) => new Date(t).toLocaleString("es-HN", { dateStyle: "medium", timeStyle: "short" });
   var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  var FAST = false,
-    _id = 0;
+  globalThis.FAST = false;
+  var _id = 0;
   var uid = (p) => p + Date.now().toString(36) + (++_id).toString(36) + Math.floor(Math.random() * 1e4).toString(36);
   var KEY = "estampa_hn_db_v1";
   var EMAIL = /^[^\s@<>()]{1,64}@[^\s@<>()]+\.[A-Za-z]{2,}$/;
