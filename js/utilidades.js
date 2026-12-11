@@ -2,7 +2,13 @@
   function formatearMoneda(monto) {
     const numero = Number(monto);
     if (!Number.isFinite(numero)) return "L 0.00";
-    return `L ${numero.toFixed(2)}`;
+    return (
+      "L " +
+      numero.toLocaleString("es-HN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+    );
   }
 
   function escaparHtml(texto) {

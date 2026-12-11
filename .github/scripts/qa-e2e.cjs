@@ -30,6 +30,9 @@ async function main() {
 
     await page.goto(baseUrl + "/#shop", { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => Boolean(window.__EstampaQA), null, { timeout: 30000 });
+    if (await page.evaluate(() => Boolean(document.querySelector('script[src="/js/qa.js"]')))) {
+      throw new Error("The QA suite was loaded on the public shop route.");
+    }
     if (await page.evaluate(() => window.__EstampaQA.obtenerDb()) !== null) {
       throw new Error("The QA bridge exposed the database on the public shop route.");
     }
@@ -67,11 +70,19 @@ async function main() {
     await llenarAccesoRestringido(page, "tester@estampa.hn", "Tester1234!");
 
     await page.getByRole("heading", { name: "🧪 Panel de pruebas (QA)" }).waitFor({ timeout: 30000 });
+    if (await page.evaluate(() => Boolean(document.querySelector('script[src="/js/qa.js"]')))) {
+      throw new Error("The QA suite loaded before the user invoked it.");
+    }
     await page.locator('button[data-act="runAll"]').click();
     await page.waitForFunction(
       () => {
         const qa = window.__EstampaQA;
-        return qa && !qa.S.qaRunning && Object.keys(qa.S.qa).length === 10;
+        return (
+          qa &&
+          !qa.S.qaRunning &&
+          Object.keys(qa.S.qa).length === 10 &&
+          Boolean(document.querySelector('script[src="/js/qa.js"]'))
+        );
       },
       null,
       { timeout: 120000 },

@@ -67,10 +67,21 @@ WHERE NOT EXISTS (
   SELECT 1 FROM public.products p WHERE p.name = v.name
 );
 
-UPDATE public.profiles
-SET role = 'admin', full_name = 'Admin Tienda'
-WHERE email = 'admin@estampa.hn';
-
-UPDATE public.profiles
-SET role = 'tester', full_name = 'Tester QA'
-WHERE email = 'tester@estampa.hn';
+INSERT INTO public.profiles (id, email, full_name, role)
+SELECT
+  u.id,
+  u.email,
+  v.full_name,
+  v.role
+FROM auth.users u
+JOIN (
+  VALUES
+    ('admin@estampa.hn', 'Admin Tienda', 'admin'),
+    ('tester@estampa.hn', 'Tester QA', 'tester'),
+    ('cliente@estampa.hn', 'Cliente Demo', 'cliente')
+) AS v(email, full_name, role)
+  ON lower(u.email) = lower(v.email)
+ON CONFLICT (id) DO UPDATE
+SET
+  role = EXCLUDED.role,
+  full_name = EXCLUDED.full_name;
