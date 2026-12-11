@@ -408,6 +408,17 @@
     return true;
   }
 
+  const cacheCatalogoRemoto =
+    window.EstampaCatalogo && typeof window.EstampaCatalogo.crearCacheCatalogo === "function"
+      ? window.EstampaCatalogo.crearCacheCatalogo()
+      : null;
+
+  function invalidarCacheCatalogoRemoto() {
+    if (cacheCatalogoRemoto) {
+      cacheCatalogoRemoto.invalidar();
+    }
+  }
+
   async function sincronizarCatalogoSupabase() {
     const api = window.EstampaSupabase;
     if (
@@ -422,11 +433,22 @@
       return;
     }
 
-    try {
-      const productosRemotos = await api.obtenerProductos();
-      if (S.qaRunning || !sincronizarProductosRecibidos(productosRemotos)) return;
+    const aplicarProductos = (lista) => {
+      if (S.qaRunning || !sincronizarProductosRecibidos(lista)) return;
       save();
       if (!["auth", "access", "checkout", "verify"].includes(S.view)) renderAll();
+    };
+
+    try {
+      if (cacheCatalogoRemoto) {
+        const resultado = await cacheCatalogoRemoto.obtener(() => api.obtenerProductos(), {
+          onRevalidate: aplicarProductos,
+        });
+        aplicarProductos(resultado.datos);
+        return;
+      }
+      const productosRemotos = await api.obtenerProductos();
+      aplicarProductos(productosRemotos);
     } catch (error) {
       console.warn("[EstampaHN] No se pudo sincronizar el catálogo de Supabase:", error);
     }
@@ -488,7 +510,7 @@
       guardado ? "Producto guardado localmente" : "Producto actualizado, pero no se pudo guardar localmente.",
       guardado ? "ok" : "warn",
     );
-    void sincronizarProductoSupabaseEnSegundoPlano(producto, archivoImagen);
+    invalidarCacheCatalogoRemoto(); void sincronizarProductoSupabaseEnSegundoPlano(producto, archivoImagen);
   }
   var user = () => {
     const s = db.session;

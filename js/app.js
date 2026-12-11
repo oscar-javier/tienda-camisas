@@ -247,6 +247,27 @@
     }
   }
 
+
+  function inicializarAvisoCookies() {
+    const gestor = window.EstampaCookies;
+    const banner = document.getElementById("cookieBanner");
+    if (!gestor || !banner) return;
+
+    if (!gestor.obtenerConsentimiento()) {
+      banner.hidden = false;
+      banner.style.display = "flex";
+    }
+
+    banner.addEventListener("click", (evento) => {
+      const boton = evento.target.closest("[data-cookie-act]");
+      if (!boton) return;
+      const aceptarTodas = boton.dataset.cookieAct === "accept";
+      gestor.guardarConsentimiento({ preferencias: aceptarTodas });
+      banner.hidden = true;
+      banner.style.display = "none";
+    });
+  }
+
   function registrarServiceWorkerPwa() {
     if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
