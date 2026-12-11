@@ -1,4 +1,9 @@
+const { verificarLimitePeticiones } = require("./_rate-limit.js");
+
 module.exports = function handler(req, res) {
+  const limite = verificarLimitePeticiones(req, res, { limite: 20, ventanaMs: 60_000 });
+  if (!limite.permitido) return;
+
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
   res.status(401).send(
