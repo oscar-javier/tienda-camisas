@@ -248,6 +248,39 @@
   }
 
 
+  function inicializarAsistenteWhatsApp() {
+    const wa = window.EstampaWhatsApp;
+    const toggleBtn = document.getElementById("waToggleBtn");
+    const closeBtn = document.getElementById("waCloseBtn");
+    const panel = document.getElementById("waPanel");
+    const link = document.getElementById("waEnviarLink");
+    if (!wa || !toggleBtn || !panel || !link) return;
+
+    const actualizarEnlace = () => {
+      link.href = wa.generarUrlWhatsApp({
+        estilo: document.getElementById("waEstilo")?.value,
+        color: document.getElementById("waColor")?.value,
+        talla: document.getElementById("waTalla")?.value,
+        diseno: document.getElementById("waDiseno")?.value,
+        texto: document.getElementById("waTexto")?.value,
+      });
+    };
+
+    const alternar = (abrir) => {
+      const visible = typeof abrir === "boolean" ? abrir : panel.hidden;
+      panel.hidden = !visible;
+      panel.style.display = visible ? "block" : "none";
+      toggleBtn.setAttribute("aria-expanded", String(visible));
+      if (visible) actualizarEnlace();
+    };
+
+    toggleBtn.addEventListener("click", () => alternar());
+    if (closeBtn) closeBtn.addEventListener("click", () => alternar(false));
+    panel.addEventListener("input", actualizarEnlace);
+    panel.addEventListener("change", actualizarEnlace);
+    actualizarEnlace();
+  }
+
   function inicializarAvisoCookies() {
     const gestor = window.EstampaCookies;
     const banner = document.getElementById("cookieBanner");
@@ -905,6 +938,9 @@
     r2,
     storageKey: KEY,
   });
+
+  inicializarAvisoCookies();
+  inicializarAsistenteWhatsApp();
 
   (async () => {
     if (!load()) await seed();

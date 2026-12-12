@@ -50,10 +50,83 @@
     <script id="seed-data" type="application/json">
       null
     </script>
+    <div id="waAssistant" style="position:fixed;right:14px;bottom:74px;z-index:940;font-family:inherit;">
+      <button
+        type="button"
+        id="waToggleBtn"
+        aria-expanded="false"
+        aria-controls="waPanel"
+        style="background:#128c7e;color:#fff;border:none;border-radius:999px;padding:10px 16px;font-weight:700;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer;"
+      >
+        💬 Asesor WhatsApp
+      </button>
+      <section
+        id="waPanel"
+        aria-label="Asistente de personalización por WhatsApp"
+        hidden
+        style="display:none;width:290px;margin-top:8px;padding:14px;border-radius:14px;background:#ffffff;color:#1d1b20;box-shadow:0 12px 28px rgba(0,0,0,.24);border:1px solid rgba(0,0,0,.1);font-size:13px;"
+      >
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong>Personaliza tu camisa</strong>
+          <button type="button" id="waCloseBtn" aria-label="Cerrar asistente" style="background:none;border:none;font-size:16px;cursor:pointer;">✕</button>
+        </div>
+        <label style="display:block;margin-bottom:6px;">
+          Estilo
+          <select id="waEstilo" style="width:100%;padding:6px;margin-top:2px;border-radius:8px;border:1px solid #ccc;">
+            <option value="Gráficas">Gráficas</option>
+            <option value="Minimalistas">Minimalistas</option>
+            <option value="Deportivas">Deportivas</option>
+            <option value="Corporativas">Corporativas</option>
+            <option value="Humor">Humor</option>
+          </select>
+        </label>
+        <div style="display:flex;gap:8px;margin-bottom:6px;">
+          <label style="flex:1;">
+            Color
+            <select id="waColor" style="width:100%;padding:6px;margin-top:2px;border-radius:8px;border:1px solid #ccc;">
+              <option value="Blanco">Blanco</option>
+              <option value="Negro">Negro</option>
+              <option value="Azul Marino">Azul Marino</option>
+              <option value="Rojo">Rojo</option>
+              <option value="Verde Bosque">Verde Bosque</option>
+              <option value="Gris">Gris</option>
+            </select>
+          </label>
+          <label style="width:84px;">
+            Talla
+            <select id="waTalla" style="width:100%;padding:6px;margin-top:2px;border-radius:8px;border:1px solid #ccc;">
+              <option value="S">S</option>
+              <option value="M" selected>M</option>
+              <option value="L">L</option>
+              <option value="XL">XL</option>
+              <option value="XXL">XXL</option>
+            </select>
+          </label>
+        </div>
+        <label style="display:block;margin-bottom:6px;">
+          Idea de diseño
+          <input id="waDiseno" type="text" maxlength="50" placeholder="Ej. Logo empresa o ilustración" style="width:100%;padding:6px;margin-top:2px;border-radius:8px;border:1px solid #ccc;box-sizing:border-box;" />
+        </label>
+        <label style="display:block;margin-bottom:10px;">
+          Texto en camisa (opcional)
+          <input id="waTexto" type="text" maxlength="25" placeholder="Ej. Equipo 2026" style="width:100%;padding:6px;margin-top:2px;border-radius:8px;border:1px solid #ccc;box-sizing:border-box;" />
+        </label>
+        <a
+          id="waEnviarLink"
+          href="https://wa.me/50499990000"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="display:block;text-align:center;background:#128c7e;color:#fff;text-decoration:none;padding:9px 12px;border-radius:10px;font-weight:700;"
+        >
+          Continuar en WhatsApp →
+        </a>
+      </section>
+    </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1" defer></script>
     <script src="/js/utilidades.js"></script>
     <script src="/js/cookies.js"></script>
     <script src="/js/seguridad.js"></script>
+    <script src="/integrations/whatsapp.js"></script>
     <script src="/js/perfiles.js"></script>
     <script src="/js/precios.js"></script>
     <script src="/js/carrito.js"></script>
