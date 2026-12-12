@@ -129,7 +129,9 @@ async function main() {
     await llenarAccesoRestringido(page, "admin@estampa.hn", "Admin1234!");
     await page.getByRole("heading", { name: "Panel de administración" }).waitFor({ timeout: 30000 });
 
-    await page.getByRole("button", { name: "Abrir panel QA" }).click();
+    await page.goto(baseUrl + "/#tester", { waitUntil: "domcontentloaded" });
+    await llenarAccesoRestringido(page, "tester@estampa.hn", "Tester1234!");
+    await page.getByRole("heading", { name: "🧪 Panel de pruebas (QA)" }).waitFor({ timeout: 30000 });
     const dbBeforeImport = await page.evaluate(() => {
       const db = window.__EstampaQA.obtenerDb();
       return { users: db.users.length, products: db.products.length, orders: db.orders.length };
@@ -151,6 +153,7 @@ async function main() {
     }
 
     await page.evaluate(() => {
+      window.__EstampaQA.logout();
       localStorage.setItem("estampa_hn_db_v1", "{corrupto");
       window.location.hash = "#tester";
     });

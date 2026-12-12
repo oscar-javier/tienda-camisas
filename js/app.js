@@ -309,6 +309,21 @@
   function actualizarVistaPorHash() {
     const perfil = window.perfilesAcceso.listarDisponibles().find((opcion) => opcion.rutaAcceso === location.hash);
     if (perfil) {
+      const usuarioActual = user();
+      if (perfil.puedeAdministrar && esAdministrador(usuarioActual)) {
+        S.accessRole = null;
+        S.view = "admin";
+        S.err = "";
+        renderAll();
+        return;
+      }
+      if (perfil.puedeVerQa && puedeAccederQa(usuarioActual)) {
+        S.accessRole = null;
+        S.view = "qa";
+        S.err = "";
+        renderAll();
+        return;
+      }
       S.accessRole = perfil.puedeAdministrar || perfil.puedeVerQa ? perfil.rol : null;
       S.view = S.accessRole ? "access" : "auth";
       S.authMode = "login";
@@ -330,6 +345,10 @@
     nav: (el) => {
       let v = el.dataset.v;
       if (v === "account" && !user()) v = "auth";
+      if (v === "admin" && !esAdministrador()) {
+        S.accessRole = "admin";
+        v = "access";
+      }
       if (v === "qa" && !puedeAccederQa()) {
         toast("Acceso restringido a perfiles QA", "err");
         v = "shop";

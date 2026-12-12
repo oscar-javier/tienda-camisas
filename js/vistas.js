@@ -39,11 +39,15 @@
     return db.mails.filter((m) => !m.read).length;
   }
   function renderizarBotonesSesion(usuario) {
+    const enlaceAdmin = esAdministrador(usuario)
+      ? '<button class="btn" data-act="nav" data-v="admin">🛠️ Panel Admin</button>'
+      : "";
     const enlaceQa = puedeAccederQa(usuario)
       ? '<button class="btn" data-act="nav" data-v="qa">🧪 Pruebas QA</button>'
       : "";
     return (
       '<nav class="dnav fila-flex-wrap"><button class="btn" data-act="nav" data-v="shop">Tienda</button>' +
+      enlaceAdmin +
       enlaceQa +
       '<button class="btn" data-act="nav" data-v="account">' +
       (usuario ? accountChip(usuario) : "Cuenta") +
@@ -54,11 +58,13 @@
     return '<span class="badge cartN">' + (cantidad || "") + "</span>";
   }
   function renderizarNavegacionMovil(usuario) {
+    const esAdmin = esAdministrador(usuario);
     const puedeVerQa = puedeAccederQa(usuario);
     const opcionesMovil = [
       ["shop", "🛍", "Tienda"],
       ["cart", "🛒", "Carrito"],
       ["account", "👤", usuario ? "Cuenta" : "Entrar"],
+      ...(esAdmin ? [["admin", "🛠️", "Admin"]] : []),
       ...(puedeVerQa ? [["qa", "🧪", "Pruebas"]] : []),
     ];
     return opcionesMovil
@@ -598,10 +604,11 @@
           )
           .join("")
       : '<tr><td colspan="5" class="mut">No hay pedidos.</td></tr>';
-    const gestionCatalogo = esAdministrador(usuario) ? gestionCatalogoView() : "";
+    const gestionCatalogo = gestionCatalogoView();
 
     return (
-      '<h2 style="margin-top:20px">Panel de administración</h2><p class="mut">Resumen de usuarios y pedidos registrados.</p>' +
+      '<h2 style="margin-top:20px">Panel de administración</h2><p class="mut">Gestiona productos, precios, stock y pedidos registrados.</p>' +
+      gestionCatalogo +
       '<div class="two"><div class="panel"><h3>Usuarios</h3><b>' +
       db.users.length +
       '</b><p class="mut sm">Cuentas registradas</p></div><div class="panel"><h3>Pedidos</h3><b>' +
@@ -610,8 +617,7 @@
       Lps(ventasPagadas) +
       '</p></div></div><div class="panel"><h3>Pedidos recientes</h3><div class="tabla-scroll"><table class="tbl"><thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Total</th><th>Estado</th></tr></thead><tbody>' +
       filasOrdenes +
-      '</tbody></table></div><button class="btn sm" style="margin-top:12px" data-act="nav" data-v="qa">Abrir panel QA</button></div>' +
-      gestionCatalogo
+      "</tbody></table></div></div>"
     );
   }
 
@@ -1176,9 +1182,13 @@
         '<div class="panel"><h3>Datos guardados</h3><p class="sm mut" id="qaData"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="saveHtml">💾 Descargar HTML con los datos actuales</button><button class="btn" data-act="exportJson">Exportar JSON</button><label class="btn" style="margin:0;cursor:pointer">Importar JSON<input type="file" accept="application/json" data-in="import" style="display:none"></label><button class="btn" data-act="reset" style="border-color:var(--err);color:var(--err)">Restablecer datos mock</button></div><p class="sm mut">Los datos viven en el almacenamiento del navegador y además se incrustan dentro del HTML al descargarlo: ese archivo arranca ya con todo lo que registraste.</p></div>' +
         '<div class="panel"><h3>Cuentas y tarjetas de prueba</h3><div class="scroll"><table class="tbl"><tr><th>Rol</th><th>Correo</th><th>Contraseña</th></tr><tr><td>Demo (pruebas automáticas)</td><td>demo@estampa.hn</td><td>Demo1234!</td></tr><tr><td>Cliente</td><td>cliente@estampahn.hn</td><td>Cliente1234!</td></tr><tr><td>Tester QA</td><td>tester@estampa.hn</td><td>Tester1234!</td></tr><tr><td>Administrador</td><td>admin@estampa.hn</td><td>Admin1234!</td></tr><tr><td>Sin verificar</td><td>nuevo@estampa.hn</td><td>Nuevo1234!</td></tr><tr><td>Otros mock</td><td>carlos@example.hn, maria@example.hn…</td><td>Camisa123!</td></tr></table></div><p class="sm mut">Cupones: BIENVENIDO10 (10%), CATRACHO15 (15%). Tarjetas: 4242 4242 4242 4242 aprueba, 4000 0000 0000 0002 rechaza, 4000 0000 0000 9995 sin fondos.</p></div>'
       : "";
+    const importadorTester = esTester(u)
+      ? '<div class="panel"><h3>Validación de importación</h3><label class="btn" style="margin:0;cursor:pointer">Importar JSON<input type="file" accept="application/json" data-in="import" style="display:none"></label></div>'
+      : "";
     return (
       '<h2 style="margin-top:20px">🧪 Panel de pruebas (QA)</h2><p class="mut">Las pruebas automáticas se ejecutan sobre una copia: al terminar, tus datos reales se restauran.</p>' +
       '<div class="panel"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="runAll">▶ Ejecutar las 10 pruebas</button></div></div>' +
+      importadorTester +
       '<div id="qaRes">' +
       qaResultsHtml() +
       "</div>" +
