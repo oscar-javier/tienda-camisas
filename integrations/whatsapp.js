@@ -12,11 +12,12 @@
   const TELEFONO_TIENDA_DEFECTO = "50499990000";
 
   const ESTILOS_DISPONIBLES = Object.freeze([
-    "Gráficas",
-    "Minimalistas",
-    "Deportivas",
-    "Corporativas",
-    "Humor",
+    "Cuello redondo clásica",
+    "Oversize",
+    "Polo",
+    "Manga larga",
+    "Deportiva (Dry-Fit)",
+    "Cuello en V",
   ]);
 
   const COLORES_DISPONIBLES = Object.freeze([
@@ -44,7 +45,7 @@
   }
 
   function construirResumenPersonalizacion(seleccion = {}) {
-    const estilo = sanitizarTexto(seleccion.estilo || "Gráficas", 40);
+    const estilo = sanitizarTexto(seleccion.estilo || "Cuello redondo clásica", 40);
     const color = sanitizarTexto(seleccion.color || "Blanco", 30);
     const talla = sanitizarTexto(seleccion.talla || "M", 10).toUpperCase();
     const diseno = sanitizarTexto(seleccion.diseno || "Personalizado", 50);
@@ -53,7 +54,7 @@
 
     const lineas = [
       "Hola Estampa HN, quiero cotizar una camisa personalizada:",
-      `- Estilo: ${estilo}`,
+      `- Estilo de la camisa: ${estilo}`,
       `- Color: ${color}`,
       `- Talla: ${talla}`,
       `- Diseño: ${diseno}`,
