@@ -72,9 +72,9 @@ test("seguridad: sanitizacion en WhatsApp neutraliza saltos de linea e inyeccion
   });
 
   const parsedUrl = new URL(url);
-  const mensaje = parsedUrl.searchParams.get("text");
+  const mensaje = decodeURIComponent(url.split("?text=")[1]);
   assert.equal(parsedUrl.searchParams.has("phone"), false);
-  assert.match(mensaje, /Estilo: Gráficas &phone=0000/);
+  assert.match(mensaje, /Estilo de la camisa: Gráficas &phone=0000/);
   assert.match(mensaje, /Diseño: Logo Malicioso/);
   assert.match(mensaje, /Texto estampado: "Equipo 2026"/);
 });
