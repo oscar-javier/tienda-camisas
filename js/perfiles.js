@@ -55,7 +55,7 @@
     .registrar("admin", {
       etiqueta: "Administrador",
       rutaAcceso: "#admin",
-      puedeVerQa: true,
+      puedeVerQa: false,
       puedeAdministrar: true,
     });
 

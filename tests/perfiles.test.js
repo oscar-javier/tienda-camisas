@@ -18,7 +18,7 @@ describe("Control de acceso y perfiles (js/perfiles.js)", () => {
     assert.equal(perfilesAcceso.tienePermiso({ role: "tester" }, "puedeVerQa"), true);
     assert.equal(perfilesAcceso.tienePermiso({ role: "tester" }, "puedeAdministrar"), false);
 
-    assert.equal(perfilesAcceso.tienePermiso({ role: "admin" }, "puedeVerQa"), true);
+    assert.equal(perfilesAcceso.tienePermiso({ role: "admin" }, "puedeVerQa"), false);
     assert.equal(perfilesAcceso.tienePermiso({ role: "admin" }, "puedeAdministrar"), true);
   });
 
