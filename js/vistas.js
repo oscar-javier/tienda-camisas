@@ -251,6 +251,7 @@
     const o = $("#overlay");
     if (!S.ov) {
       o.innerHTML = "";
+      document.body.classList.remove("lock");
       return;
     }
     let h = "";
