@@ -1,0 +1,10 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tienda-camisas:local
+    container_name: estampa-hn-web
+    ports:
+      - "8080:80"
+    restart: unless-stopped

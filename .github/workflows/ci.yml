@@ -30,6 +30,9 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check js/utilidades.js
+          node --check js/cookies.js
+          node --check js/seguridad.js
+          node --check integrations/whatsapp.js
           node --check js/perfiles.js
           node --check js/precios.js
           node --check js/carrito.js
@@ -66,7 +69,8 @@ jobs:
           test -f Dockerfile
           test -f nginx.conf
           test -f .dockerignore
-
+          test -f docker-compose.yml
+          docker build -t tienda-camisas:ci .
 
       - name: Check patch formatting
         shell: bash
