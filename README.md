@@ -4,32 +4,31 @@
 **URL en producción:** https://tienda-camisas-five.vercel.app
 
 ## Descripción del Proyecto
-Plataforma web progresiva (PWA) de comercio electrónico para la venta y personalización de camisas. Permite a los clientes explorar el catálogo, configurar tallas, colores, diseños y texto personalizado, aplicar cupones/puntos y registrar pedidos, mientras que los administradores gestionan productos, precios, stock, imágenes y estados de órdenes en tiempo real con **Supabase**.
+Plataforma web progresiva (PWA) de comercio electrónico para la venta y personalización de camisas. Permite a los clientes explorar el catálogo, configurar tallas, colores, diseños y texto personalizado, cotizar estilos de camisa vía WhatsApp, aplicar cupones/puntos y registrar pedidos, mientras que los administradores gestionan productos, precios, stock, imágenes y estados de órdenes en tiempo real con **Supabase**.
 
 ## Arquitectura y Tecnologías
-- **Frontend:** HTML5, CSS3 responsivo (`@media`), JavaScript modular, Service Worker (`sw.js`) y `manifest.webmanifest`
-- **Backend y Almacenamiento:** Supabase (PostgreSQL, Row Level Security, RPC atómico, Auth y Storage) con respaldo resiliente en `localStorage`
-- **Serverless & Seguridad:** Vercel Functions (`/api/health`, `/api/admin-guard`), HSTS, `X-Frame-Options`, `X-Content-Type-Options` y CSP
-- **Calidad y CI/CD:** GitHub Actions + pruebas unitarias (`node --test`) + Playwright E2E
+- **Frontend:** HTML5, CSS3 responsivo, JavaScript modular (`js/app.js` < 30 KB), Service Worker (`sw.js`) y `manifest.webmanifest`
+- **Backend y Almacenamiento:** Supabase (PostgreSQL, Row Level Security, RPC atómico, Auth y Storage) con caché *Stale-While-Revalidate* y respaldo en `localStorage`
+- **Serverless, Contenedores y Seguridad:** Vercel Functions (`/api/health`, `/api/admin-guard`) con *rate limiting*, Docker + Nginx (`Dockerfile`, `docker-compose.yml`), cabeceras CSP/HSTS/X-Frame-Options, Web Crypto `AES-256-GCM` y cookies `SameSite=Strict`
+- **Calidad y CI/CD:** GitHub Actions + pruebas unitarias (`node --test`) + cobertura (`c8`) + Playwright E2E
 
-## Endpoints y Rutas Principales
-- `/` — Tienda principal y personalizador interactivo
+## Roles y Rutas Principales
+- `/` — Tienda principal, catálogo y cotizador rápido por WhatsApp
 - `/login` — Inicio de sesión y registro de clientes
-- `/admin` — Portal administrativo protegido por rol y guardia HTTP 401
+- `#admin` — Panel administrativo prioritario para catálogo, precios, stock y pedidos (rol `admin`)
+- `#tester` — Suite de pruebas automatizadas QA bajo carga diferida (rol `tester`)
 - `/api/health` — Healthcheck JSON del servicio en producción
 
-## Estructura del Proyecto
-- `index.html` y `login.html` — Vistas principales, metadatos SEO/Open Graph y carga de módulos
-- `404.html`, `robots.txt`, `manifest.webmanifest`, `sw.js` — Soporte PWA, SEO y manejo de rutas inexistentes
-- `api/health.js` y `api/admin-guard.js` — Funciones serverless en Vercel
-- `css/styles.css` — Estilos y diseño responsivo
-- `js/perfiles.js` — Control de acceso declarativo por rol y rutas protegidas
-- `js/precios.js` — Reglas de negocio y cálculo de precios unitarios
-- `js/supabase.js` — Cliente Supabase, autenticación remota, pedidos y CRUD de productos/imágenes
-- `js/app.js` — Estado de la aplicación, catálogo, carrito, checkout y vistas principales
-- `js/qa.js` — Suite de pruebas automatizadas ejecutadas desde `#tester`
-- `sql/01_schema_y_rls.sql` a `sql/04_storage_y_categorias.sql` — Esquema PostgreSQL, políticas RLS, semillas, RPC de checkout y Storage
-- `docs/arquitectura.md` y `docs/adr/` — Diagrama C4 y registros de decisiones de arquitectura (ADR)
-- `.github/workflows/ci.yml` y `.github/scripts/qa-e2e.cjs` — Pipeline de validación continua
-- `vercel.json` — Configuración de cabeceras de seguridad y rewrites de producción
-- `verificacion.txt` — Archivo de verificación de autoría del proyecto
+## Guía de Arranque y Scripts (`package.json`)
+- `npm test` — Ejecuta todas las suites de pruebas unitarias, seguridad y carga con `node --test`
+- `npm run coverage` — Ejecuta las pruebas generando reporte de cobertura con `c8`
+- `npm run qa:e2e` — Ejecuta las pruebas end-to-end en Chromium con Playwright
+- `npm run docker:up` — Construye y levanta el contenedor Nginx de producción en `http://localhost:8080`
+- `npm run docker:down` — Detiene y elimina los contenedores locales
+
+## Scripts SQL de Base de Datos (`sql/`)
+1. `sql/01_schema_y_rls.sql` — Tablas (`profiles`, `products`, `orders`, `order_items`), triggers y políticas RLS
+2. `sql/02_seed_data.sql` — Catálogo inicial de productos y datos semilla idempotentes
+3. `sql/03_checkout_rpc.sql` — Función transaccional RPC para creación atómica de pedidos y descuento de stock
+4. `sql/04_storage_y_categorias.sql` — Bucket de imágenes de productos y validación de categorías
+5. `sql/05_indices_read_heavy.sql` — Índices compuestos para acelerar consultas frecuentes de catálogo y pedidos

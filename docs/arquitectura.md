@@ -9,17 +9,20 @@
 |  - Dominio y Persistencia Local: js/dominio-datos.js              |
 |  - Vistas y Componentes UI: js/vistas.js                          |
 |  - Catálogo y Caché SWR (TTL): js/catalogo.js                     |
+|  - Roles y Permisos: js/perfiles.js (cliente / tester / admin)    |
 |  - Carrito, Precios y Admin: js/carrito.js, js/precios.js, admin  |
 |  - Seguridad y Cookies: js/seguridad.js, js/cookies.js            |
 |  - Integración Desacoplada: integrations/whatsapp.js              |
+|  - Suite QA Diferida (solo #tester): js/qa.js                     |
 +-----------------------+---------------------------+---------------+
                         | HTTPS / REST / RPC        | Enlace wa.me
                         v                           v
 +---------------------------------------+   +-----------------------+
-|      Vercel Edge & Serverless         |   |   WhatsApp Business   |
+|   Vercel Edge / Serverless / Docker   |   |   WhatsApp Business   |
 |  - Cabeceras CSP, HSTS, X-Frame-DENY  |   |  (Cotización guiada)  |
 |  - /api/health & /api/admin-guard     |   +-----------------------+
 |  - Rate Limiting por IP (_rate-limit) |
+|  - Imagen Nginx sin js/qa.js          |
 +-----------------------+---------------+
                         | TLS / JWT
                         v
@@ -33,11 +36,7 @@
 
 ## 2. Decisiones Arquitectónicas Aplicadas
 
-1. **Separación de Responsabilidades y Bundle Ligero:** `js/app.js` coordina eventos, rutas y ciclo de vida (< 30 KB). Delegan las vistas (`js/vistas.js`), el estado local y checkout (`js/dominio-datos.js`) y las reglas de negocio a módulos independientes.
-2. **Optimización Read-Heavy:** `js/catalogo.js` ofrece caché en memoria con TTL de 60 s y una ventana *Stale-While-Revalidate* de 5 min; deduplica las peticiones de red simultáneas. La consulta de productos está respaldada por índices compuestos en PostgreSQL (`sql/05_indices_read_heavy.sql`).
-3. **Defensa en Profundidad:**
-   - `vercel.json` establece `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY` y `Cross-Origin-Opener-Policy`.
-   - `api/_rate-limit.js` limita peticiones por IP con una ventana fija en las funciones serverless.
-   - `js/cookies.js` crea cookies de preferencias con `SameSite=Strict` y `Secure` en contextos seguros.
-   - `js/seguridad.js` implementa cifrado autenticado `AES-256-GCM`, huellas de integridad `SHA-256` y control de propiedad de facturas.
-4. **Integraciones Desacopladas:** `integrations/whatsapp.js` encapsula la sanitización de campos y la generación de cotizaciones para WhatsApp sin acoplar la lógica del dominio al servicio externo.
+1. **Separación de Responsabilidades y Bundle Ligero:** `js/app.js` actúa exclusivamente como coordinador de eventos, rutas y ciclo de vida (< 30 KB), delegando vistas (`js/vistas.js`), estado (`js/dominio-datos.js`) y reglas de negocio a módulos independientes bajo principios SOLID.
+2. **Aislamiento de Roles y Contenedores:** El perfil `admin` accede directamente al panel de gestión de catálogo, precios y pedidos sin permisos de QA; el perfil `tester` ejecuta la suite diferida `js/qa.js`, la cual se excluye del contenedor Nginx de producción (`Dockerfile`).
+3. **Optimización Read-Heavy:** El catálogo implementa caché en memoria con TTL (60 s fresco) y patrón *Stale-While-Revalidate* (ventana de 5 min) con deduplicación de peticiones concurrentes, respaldado por índices compuestos en PostgreSQL (`sql/05_indices_read_heavy.sql`).
+4. **Defensa en Profundidad e Integraciones Desacopladas:** Cabeceras `CSP`, `HSTS` y `X-Frame-Options: DENY` en `vercel.json`, *rate limiting* por IP en `api/_rate-limit.js`, cookies `SameSite=Strict; Secure` (`js/cookies.js`), cifrado `AES-256-GCM` (`js/seguridad.js`) y adaptador `integrations/whatsapp.js` para cotizar estilos de camisa por WhatsApp.

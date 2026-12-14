@@ -6,7 +6,9 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY index.html login.html 404.html manifest.webmanifest robots.txt sw.js /usr/share/nginx/html/
 COPY assets/ /usr/share/nginx/html/assets/
 COPY css/ /usr/share/nginx/html/css/
+COPY integrations/ /usr/share/nginx/html/integrations/
 COPY js/ /usr/share/nginx/html/js/
+RUN rm -f /usr/share/nginx/html/js/qa.js
 
 EXPOSE 80
 
