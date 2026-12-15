@@ -209,6 +209,18 @@
     };
   }
 
+  function sanitizarMetadatosPago(pago = {}) {
+    const last4 = String(pago.last4 || "").replace(/\D/g, "").slice(-4);
+    return Object.freeze({
+      method: String(pago.method || "cash"),
+      provider: String(pago.provider || (pago.method === "card" ? "estampa_demo_simulator" : "manual")),
+      paymentReference: String(pago.paymentReference || ""),
+      paymentStatus: String(pago.paymentStatus || "pendiente"),
+      brand: String(pago.brand || ""),
+      last4: /^\d{4}$/.test(last4) ? last4 : "",
+    });
+  }
+
   return Object.freeze({
     LIMITES_CARRITO,
     limpiarTextoPersonalizado,
@@ -221,5 +233,6 @@
     actualizarCantidad,
     construirLineas,
     calcularDesglose,
+    sanitizarMetadatosPago,
   });
 });

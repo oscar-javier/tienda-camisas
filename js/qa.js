@@ -212,8 +212,12 @@
     t.ok(T.ship === (T.subtotal >= 1000 ? 0 : 80), "Envío L 80 si el pedido < L 1,000 (actual: " + qa.money(T.ship) + ")");
     const ok = await qa.checkout({ contact: CONTACT, pay: PAYOK });
     t.ok(
-      ok.ok && ok.order.pay.last4 === "4242" && ok.order.status === "Pagado" && qa.obtenerDb().cart.length === 0,
-      "Pago aprobado: pedido “Pagado”, carrito vacío",
+      ok.ok &&
+        ok.order.pay.last4 === "4242" &&
+        ok.order.pay.paymentStatus === "autorizado" &&
+        ok.order.status === "Pendiente de pago" &&
+        qa.obtenerDb().cart.length === 0,
+      "Pago de tarjeta simulado: pedido pendiente, carrito vacío",
     );
     qaFill(1, 1);
     const tr = await qa.checkout({ contact: CONTACT, pay: { method: "transfer" } });

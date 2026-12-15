@@ -817,7 +817,7 @@
           inp("holder", "Nombre en la tarjeta", 'autocomplete="cc-name"') +
           inp("exp", "Vence (MM/AA)", 'inputmode="numeric" autocomplete="cc-exp" placeholder="12/30" maxlength="5"') +
           inp("cvv", "CVV", 'inputmode="numeric" autocomplete="cc-csc" maxlength="4" type="password"') +
-          '</div><p class="sm mut">Pruebas: <code>4242 4242 4242 4242</code> aprueba · <code>4000 0000 0000 0002</code> rechaza · <code>4000 0000 0000 9995</code> sin fondos. <button type="button" class="btn sm ghost" data-act="fillCard">Autocompletar</button></p><p class="sm mut">🔒 Solo se guardan la marca y los últimos 4 dígitos.</p>'
+          '</div><p class="sm mut">Tarjetas de demostración: <code>4242 4242 4242 4242</code> aprueba la simulación · <code>4000 0000 0000 0002</code> rechaza · <code>4000 0000 0000 9995</code> simula fondos insuficientes. <button type="button" class="btn sm ghost" data-act="fillCard">Autocompletar</button></p><p class="sm mut">🔒 Solo simulación: no se realiza un cargo real ni implica certificación PCI-DSS. PAN, CVV y vencimiento no se envían a Supabase; se guardan solo metadatos de demostración y los últimos 4 dígitos.</p>'
         : c.pay === "transfer"
           ? '<div class="alert info">Recibirás los datos bancarios por correo. El pedido se despacha al confirmar el depósito.</div>'
           : '<div class="alert info">Pagas en efectivo al recibir tu pedido.</div>') +

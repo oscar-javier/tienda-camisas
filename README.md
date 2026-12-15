@@ -9,7 +9,8 @@ Plataforma web progresiva (PWA) de comercio electrónico para la venta y persona
 ## Arquitectura y Tecnologías
 - **Frontend:** HTML5, CSS3 responsivo, JavaScript modular (`js/app.js` < 30 KB), Service Worker (`sw.js`) y `manifest.webmanifest`
 - **Backend y Almacenamiento:** Supabase (PostgreSQL, Row Level Security, RPC atómico, Auth y Storage) con caché *Stale-While-Revalidate* y respaldo en `localStorage`
-- **Serverless, Contenedores y Seguridad:** Vercel Functions (`/api/health`, `/api/admin-guard`) con *rate limiting*, Docker + Nginx (`Dockerfile`, `docker-compose.yml`), cabeceras CSP/HSTS/X-Frame-Options, Web Crypto `AES-256-GCM` y cookies `SameSite=Strict`
+- **Serverless, Contenedores y Seguridad:** Vercel Functions (`/api/health`, `/api/admin-guard`, `/api/confirmar-pago`) con *rate limiting*, Docker + Nginx (`Dockerfile`, `docker-compose.yml`), cabeceras CSP/HSTS/X-Frame-Options, Web Crypto `AES-256-GCM` y cookies `SameSite=Strict`
+- **Pagos:** flujo de simulación para pruebas; no procesa cargos reales ni representa certificación PCI-DSS. Para producción se requiere integrar un proveedor de pagos real.
 - **Calidad y CI/CD:** GitHub Actions + pruebas unitarias (`node --test`) + cobertura (`c8`) + Playwright E2E
 
 ## Roles y Rutas Principales
@@ -32,3 +33,4 @@ Plataforma web progresiva (PWA) de comercio electrónico para la venta y persona
 3. `sql/03_checkout_rpc.sql` — Función transaccional RPC para creación atómica de pedidos y descuento de stock
 4. `sql/04_storage_y_categorias.sql` — Bucket de imágenes de productos y validación de categorías
 5. `sql/05_indices_read_heavy.sql` — Índices compuestos para acelerar consultas frecuentes de catálogo y pedidos
+6. `sql/06_pagos_tokenizados.sql` — Metadatos de demostración de pago sin PAN, CVV ni vencimiento

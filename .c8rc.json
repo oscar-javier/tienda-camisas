@@ -7,7 +7,9 @@
     "js/carrito.js",
     "js/catalogo.js",
     "js/admin.js",
-    "js/supabase.js"
+    "js/supabase.js",
+    "integrations/pagos.js",
+    "api/confirmar-pago.js"
   ],
   "reporter": ["lcov", "text-summary"],
   "report-dir": "coverage"

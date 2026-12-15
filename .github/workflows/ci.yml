@@ -33,6 +33,8 @@ jobs:
           node --check js/cookies.js
           node --check js/seguridad.js
           node --check integrations/whatsapp.js
+          node --check integrations/pagos.js
+          node --check api/confirmar-pago.js
           node --check js/perfiles.js
           node --check js/precios.js
           node --check js/carrito.js

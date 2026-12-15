@@ -219,6 +219,10 @@
             p_shipping_address: String(datosPedido.shipping_address || "").trim(),
             p_notes: datosPedido.notes ? String(datosPedido.notes).trim() : null,
             p_status: String(datosPedido.status || "pendiente"),
+            p_payment_reference: datosPedido.payment_reference || null,
+            p_payment_provider: datosPedido.payment_provider || "manual",
+            p_payment_status: datosPedido.payment_status || "pendiente",
+            p_card_last4: datosPedido.card_last4 || null,
           });
           if (error) return { ok: false, error: error.message };
           return { ok: true, data };
