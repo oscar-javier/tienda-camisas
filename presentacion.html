@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estampa HN ? Presentaci?n Oficial y Manual de Producto</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --border: #283548;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --accent: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 16px;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .badge-verif {
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: var(--accent);
+      font-family: Consolas, monospace;
+      font-size: 0.8rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      font-size: 0.88rem;
+    }
+    nav a { color: var(--muted); font-weight: 500; }
+    nav a:hover { color: #fff; text-decoration: none; }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    .hero {
+      background: linear-gradient(135deg, #111827 0%, #172554 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem 2rem;
+      margin-bottom: 2.5rem;
+    }
+    .hero-kicker {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin-bottom: 0.65rem;
+    }
+    h1 {
+      font-size: clamp(1.9rem, 4vw, 2.8rem);
+      line-height: 1.18;
+      margin-bottom: 1rem;
+      color: #fff;
+    }
+    .hero p {
+      max-width: 78ch;
+      color: #cbd5e1;
+      font-size: 1.06rem;
+      margin-bottom: 1.5rem;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.72rem 1.25rem;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: 1px solid transparent;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #0b1120;
+    }
+    .btn-primary:hover { background: #7dd3fc; text-decoration: none; }
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: #fff;
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--primary); text-decoration: none; }
+    .verif-box {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      padding: 0.6rem 1rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+    .verif-box code {
+      font-family: Consolas, monospace;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2rem;
+      margin-bottom: 1.75rem;
+    }
+    .sec-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      display: block;
+      margin-bottom: 0.35rem;
+    }
+    h2 {
+      font-size: 1.55rem;
+      color: #fff;
+      margin-bottom: 1rem;
+      line-height: 1.25;
+    }
+    h3 {
+      font-size: 1.12rem;
+      color: #e2e8f0;
+      margin: 1.1rem 0 0.45rem;
+    }
+    p { margin-bottom: 0.95rem; color: #cbd5e1; }
+    ul, ol { margin: 0.5rem 0 1rem 1.4rem; color: #cbd5e1; }
+    li { margin-bottom: 0.45rem; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1rem;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.1rem;
+      margin-top: 1rem;
+    }
+    .card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+    }
+    .card h3 { margin-top: 0; color: #fff; }
+    .visual-frame {
+      margin: 1.35rem 0 0.5rem;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.85rem;
+      text-align: center;
+    }
+    .visual-frame img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      display: block;
+      margin: 0 auto;
+    }
+    .caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.6rem;
+      margin-bottom: 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-size: 0.93rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.75rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: var(--surface-alt);
+      color: #fff;
+      font-weight: 700;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 2rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+    @media (max-width: 640px) {
+      .hero, section { padding: 1.35rem; }
+      nav { gap: 0.6rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>Estampa HN</span>
+        <span class="badge-verif">Verificaci?n: LEARN-CAP-0D656C92</span>
+      </div>
+      <nav aria-label="Navegaci?n de secciones">
+        <a href="#problema">1. Problema</a>
+        <a href="#solucion">2. Soluci?n</a>
+        <a href="#funcionalidades">3. Funcionalidades</a>
+        <a href="#arquitectura">4. Arquitectura</a>
+        <a href="#tecnologias">5. Tecnolog?as</a>
+        <a href="#manual">6. Manual</a>
+        <a href="#cliente">7. Cliente</a>
+        <a href="#autor">8. Autor</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <span class="hero-kicker">Plataforma E-Commerce &amp; Personalizaci?n Textil ? Honduras</span>
+      <h1>Estampa HN: comercio electr?nico de camisas personalizadas con arquitectura resiliente y checkout tokenizado</h1>
+      <p>
+        Estampa HN transforma la venta de indumentaria personalizada en Honduras mediante un cat?logo interactivo con
+        configuraci?n en tiempo real de tallas, colores y estampados, motor de promociones y puntos de lealtad,
+        respaldo offline-first mediante Service Worker y procesamiento seguro de pagos con tokenizaci?n y persistencia
+        transaccional en la nube.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://tienda-camisas-five.vercel.app" target="_blank" rel="noopener">Abrir Producto en Vivo (https://tienda-camisas-five.vercel.app)</a>
+        <a class="btn btn-secondary" href="https://github.com/oscar-javier/tienda-camisas" target="_blank" rel="noopener">Ver Repositorio en GitHub (https://github.com/oscar-javier/tienda-camisas)</a>
+      </div>
+      <div class="verif-box">
+        <span>C?digo de verificaci?n de autor?a:</span>
+        <code id="codigo-verificacion">LEARN-CAP-0D656C92</code>
+      </div>
+    </div>
+
+    <!-- SECCI?N 1: PROBLEMA -->
+    <section id="problema">
+      <span class="sec-tag">Secci?n 01 ? Diagn?stico</span>
+      <h2>1. El Problema: fricci?n operativa, p?rdida de pedidos y riesgos de seguridad en talleres de estampado</h2>
+      <p>
+        Los emprendimientos y talleres de sublimaci?n, serigraf?a e impresi?n textil DTF en Honduras suelen gestionar sus
+        ventas a trav?s de conversaciones dispersas en redes sociales, hojas de c?lculo manuales y transferencias sin
+        conciliaci?n autom?tica. Este esquema artesanal genera cuellos de botella cr?ticos tanto para el comprador como
+        para el equipo administrativo:
+      </p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Ambig?edad en especificaciones y precios</h3>
+          <p>
+            Cotizar una prenda requiere confirmar estilo, color de tela, talla, ubicaci?n del arte y recargos por
+            personalizaci?n. Sin un configurador estructurado, se producen errores de talla, demoras de respuesta y
+            abandono del carrito antes de concretar el pago.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Descontrol de inventario y trazabilidad</h3>
+          <p>
+            Cuando el stock no se descuenta de manera at?mica al confirmar una orden, dos clientes pueden comprar la
+            ?ltima unidad disponible. Adem?s, los compradores carecen de un portal donde consultar el estado real de su
+            pedido o descargar su comprobante.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Vulnerabilidad ante cortes de red</h3>
+          <p>
+            Las tiendas web tradicionales quedan completamente inoperativas ante microcortes de conectividad m?vil o
+            inestabilidad el?ctrica, perdiendo el carrito armado por el usuario y frustrando la experiencia de compra.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Exposici?n de datos sensibles</h3>
+          <p>
+            Manejar n?meros de tarjeta o credenciales sin cifrado ni aislamiento por usuario expone al negocio a
+            fraudes, suplantaci?n de identidad y p?rdida de confianza por parte del consumidor hondure?o.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCI?N 2: SOLUCI?N -->
+    <section id="solucion">
+      <span class="sec-tag">Secci?n 02 ? Propuesta de Valor</span>
+      <h2>2. La Soluci?n: una tienda web progresiva (PWA) integral con sincronizaci?n h?brida y pagos tokenizados</h2>
+      <p>
+        Estampa HN resuelve de ra?z estas limitaciones ofreciendo una aplicaci?n web r?pida, instalable y auditada bajo
+        pr?cticas modernas de ingenier?a de software. La plataforma combina una experiencia de compra guiada en el
+        navegador con funciones serverless de validaci?n y una base de datos relacional protegida por pol?ticas de
+        seguridad a nivel de fila (Row-Level Security).
+      </p>
+      <p>
+        Cada cliente puede explorar el cat?logo filtrado por categor?a o precio, personalizar su camisa con texto o
+        referencia de dise?o, aplicar cupones promocionales, canjear puntos acumulados y finalizar su compra mediante
+        pago con tarjeta tokenizada o modalidad contra entrega, recibiendo confirmaci?n inmediata y seguimiento en su
+        historial personal.
+      </p>
+      <div class="visual-frame">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MjAgNDIwIiB3aWR0aD0iODIwIiBoZWlnaHQ9IjQyMCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnMSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMGYxNzJhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzFlMjkzYiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYWNjZW50MSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjAiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMGVhNWU5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzM4YmRmOCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjgyMCIgaGVpZ2h0PSI0MjAiIHJ4PSIxOCIgZmlsbD0idXJsKCNiZzEpIi8+CiAgPHJlY3QgeD0iMjQiIHk9IjIwIiB3aWR0aD0iNzcyIiBoZWlnaHQ9IjQ0IiByeD0iMTAiIGZpbGw9IiMxZTI5M2IiIHN0cm9rZT0iIzMzNDE1NSIvPgogIDxjaXJjbGUgY3g9IjQ2IiBjeT0iNDIiIHI9IjYiIGZpbGw9IiNlZjQ0NDQiLz4KICA8Y2lyY2xlIGN4PSI2NiIgY3k9IjQyIiByPSI2IiBmaWxsPSIjZjU5ZTBiIi8+CiAgPGNpcmNsZSBjeD0iODYiIGN5PSI0MiIgcj0iNiIgZmlsbD0iIzEwYjk4MSIvPgogIDx0ZXh0IHg9IjExNSIgeT0iNDciIGZpbGw9IiM5NGEzYjgiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiPkVzdGFtcGEgSE4gPyBDYXQ/bG9nbyB5IFBlcnNvbmFsaXphZG9yIGVuIFZpdm88L3RleHQ+CiAgPHJlY3QgeD0iNjQwIiB5PSIzMCIgd2lkdGg9IjE0MCIgaGVpZ2h0PSIyNCIgcng9IjEyIiBmaWxsPSJ1cmwoI2FjY2VudDEpIi8+CiAgPHRleHQgeD0iNzEwIiB5PSI0NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzBmMTcyYSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+Q2Fycml0byAoMikgPyBMIDc4MDwvdGV4dD4KCiAgPHJlY3QgeD0iMjQiIHk9IjgyIiB3aWR0aD0iMzYwIiBoZWlnaHQ9IjMxMiIgcng9IjE0IiBmaWxsPSIjMTExODI3IiBzdHJva2U9IiMzMzQxNTUiLz4KICA8cGF0aCBkPSJNMTQ1IDEyNSBMMTc1IDExMiBRMjA0IDEyOCAyMzMgMTEyIEwyNjMgMTI1IEwyOTIgMTYyIEwyNjYgMTgwIEwyNTIgMTYyIEwyNTIgMjkyIEwxNTYgMjkyIEwxNTYgMTYyIEwxNDIgMTgwIEwxMTYgMTYyIFoiIGZpbGw9IiMxZTI5M2IiIHN0cm9rZT0iIzM4YmRmOCIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KICA8cmVjdCB4PSIxNzYiIHk9IjE2OCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjU2IiByeD0iOCIgZmlsbD0iIzBlYTVlOSIgZmlsbC1vcGFjaXR5PSIwLjIyIiBzdHJva2U9IiMzOGJkZjgiIHN0cm9rZS1kYXNoYXJyYXk9IjQgMyIvPgogIDx0ZXh0IHg9IjIwNCIgeT0iMTk1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZjhmYWZjIiBmb250LXdlaWdodD0iNzAwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIj5FU1RBTVBBPC90ZXh0PgogIDx0ZXh0IHg9IjIwNCIgeT0iMjEwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMzhiZGY4IiBmb250LXdlaWdodD0iNzAwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIj5IT05EVVJBUzwvdGV4dD4KICA8dGV4dCB4PSIyMDQiIHk9IjMzNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2UyZThmMCIgZm9udC13ZWlnaHQ9IjYwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCI+VmlzdGEgcHJldmlhIGVuIHRpZW1wbyByZWFsPC90ZXh0PgogIDx0ZXh0IHg9IjIwNCIgeT0iMzU3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTRhM2I4IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5PdmVyc2l6ZSBOZWdybyA/IFRhbGxhIEwgPyBFc3RhbXBhZG8gRFRGPC90ZXh0PgoKICA8cmVjdCB4PSI0MDQiIHk9IjgyIiB3aWR0aD0iMzkyIiBoZWlnaHQ9IjMxMiIgcng9IjE0IiBmaWxsPSIjMTExODI3IiBzdHJva2U9IiMzMzQxNTUiLz4KICA8dGV4dCB4PSI0MjgiIHk9IjExNiIgZmlsbD0iI2Y4ZmFmYyIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNyI+Q29uZmlndXJhZG9yIGRlIFByZW5kYTwvdGV4dD4KICA8dGV4dCB4PSI0MjgiIHk9IjE0NiIgZmlsbD0iIzk0YTNiOCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+MS4gQ29sb3IgZGUgdGVsYTo8L3RleHQ+CiAgPGNpcmNsZSBjeD0iNDQyIiBjeT0iMTcyIiByPSIxMyIgZmlsbD0iIzBmMTcyYSIgc3Ryb2tlPSIjMzhiZGY4IiBzdHJva2Utd2lkdGg9IjIuNSIvPgogIDxjaXJjbGUgY3g9IjQ3OCIgY3k9IjE3MiIgcj0iMTMiIGZpbGw9IiNmOGZhZmMiLz4KICA8Y2lyY2xlIGN4PSI1MTQiIGN5PSIxNzIiIHI9IjEzIiBmaWxsPSIjMWQ0ZWQ4Ii8+CiAgPGNpcmNsZSBjeD0iNTUwIiBjeT0iMTcyIiByPSIxMyIgZmlsbD0iI2I5MWMxYyIvPgoKICA8dGV4dCB4PSI0MjgiIHk9IjIxNCIgZmlsbD0iIzk0YTNiOCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+Mi4gVGFsbGEgZGlzcG9uaWJsZTo8L3RleHQ+CiAgPHJlY3QgeD0iNDI4IiB5PSIyMjYiIHdpZHRoPSI0NCIgaGVpZ2h0PSIzMCIgcng9IjYiIGZpbGw9IiMxZTI5M2IiIHN0cm9rZT0iIzQ3NTU2OSIvPgogIDx0ZXh0IHg9IjQ1MCIgeT0iMjQ2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZTJlOGYwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5TPC90ZXh0PgogIDxyZWN0IHg9IjQ4MCIgeT0iMjI2IiB3aWR0aD0iNDQiIGhlaWdodD0iMzAiIHJ4PSI2IiBmaWxsPSIjMWUyOTNiIiBzdHJva2U9IiM0NzU1NjkiLz4KICA8dGV4dCB4PSI1MDIiIHk9IjI0NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2UyZThmMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+TTwvdGV4dD4KICA8cmVjdCB4PSI1MzIiIHk9IjIyNiIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjMwIiByeD0iNiIgZmlsbD0iIzBlYTVlOSIvPgogIDx0ZXh0IHg9IjU1NCIgeT0iMjQ2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMGYxNzJhIiBmb250LXdlaWdodD0iNzAwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5MPC90ZXh0PgogIDxyZWN0IHg9IjU4NCIgeT0iMjI2IiB3aWR0aD0iNDQiIGhlaWdodD0iMzAiIHJ4PSI2IiBmaWxsPSIjMWUyOTNiIiBzdHJva2U9IiM0NzU1NjkiLz4KICA8dGV4dCB4PSI2MDYiIHk9IjI0NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2UyZThmMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+WEw8L3RleHQ+CgogIDx0ZXh0IHg9IjQyOCIgeT0iMjg2IiBmaWxsPSIjOTRhM2I4IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj4zLiBDdXA/biB5IFB1bnRvcyBkZSBMZWFsdGFkOjwvdGV4dD4KICA8cmVjdCB4PSI0MjgiIHk9IjI5OCIgd2lkdGg9IjIxNSIgaGVpZ2h0PSIzMiIgcng9IjYiIGZpbGw9IiMxZTI5M2IiIHN0cm9rZT0iIzMzNDE1NSIvPgogIDx0ZXh0IHg9IjQ0MCIgeT0iMzE5IiBmaWxsPSIjMzRkMzk5IiBmb250LWZhbWlseT0iQ29uc29sYXMsIG1vbm9zcGFjZSIgZm9udC1zaXplPSIxMiI+RVNUQU1QQTEwICgtMTAlIGFwbGljYWRvKTwvdGV4dD4KCiAgPHJlY3QgeD0iNDI4IiB5PSIzNDYiIHdpZHRoPSIzNDQiIGhlaWdodD0iMzQiIHJ4PSI4IiBmaWxsPSJ1cmwoI2FjY2VudDEpIi8+CiAgPHRleHQgeD0iNjAwIiB5PSIzNjgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMwZjE3MmEiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiPkFncmVnYXIgYWwgQ2Fycml0byA/IFN1YnRvdGFsIEwgMzkwLjAwPC90ZXh0Pgo8L3N2Zz4=" alt="Interfaz de vitrina y configurador de camisas personalizadas Estampa HN">
+        <p class="caption">Figura 1. Vitrina interactiva y configurador en tiempo real de color, talla, cupones y c?lculo din?mico de subtotal.</p>
+      </div>
+    </section>
+
+    <!-- SECCI?N 3: FUNCIONALIDADES -->
+    <section id="funcionalidades">
+      <span class="sec-tag">Secci?n 03 ? Capacidades del Producto</span>
+      <h2>3. Funcionalidades Principales para Clientes, Administradores y Auditores QA</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Cat?logo y Personalizaci?n</h3>
+          <ul>
+            <li>B?squeda instant?nea y filtros por categor?a, disponibilidad y rango de precio.</li>
+            <li>Selecci?n de talla (S, M, L, XL), color de prenda y texto o arte personalizado.</li>
+            <li>C?lculo autom?tico de subtotales, env?o, descuentos por cup?n y canje de puntos.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Checkout Tokenizado Seguro</h3>
+          <ul>
+            <li>Validaci?n en cliente mediante algoritmo de Luhn, fecha de expiraci?n y CVV.</li>
+            <li>Tokenizaci?n inmediata en memoria sin almacenar jam?s el n?mero completo (PAN) ni el CVV.</li>
+            <li>Confirmaci?n serverless con firma HMAC-SHA256 y referencia ?nica de transacci?n.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Gesti?n de Cuenta y Lealtad</h3>
+          <ul>
+            <li>Registro e inicio de sesi?n con hash criptogr?fico PBKDF2 y control de intentos fallidos.</li>
+            <li>Acumulaci?n y redenci?n de puntos en cada pedido confirmado.</li>
+            <li>Historial de ?rdenes con descarga de comprobante aislado por propietario.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Panel Administrativo (RBAC)</h3>
+          <ul>
+            <li>Control de acceso basado en roles (cliente, administrador y tester QA).</li>
+            <li>Creaci?n, edici?n y carga de im?genes de productos hacia Supabase Storage.</li>
+            <li>Actualizaci?n de estados de pedido (Pendiente, Pagado, Enviado, Entregado, Cancelado).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Resiliencia Offline-First (PWA)</h3>
+          <ul>
+            <li>Service Worker dedicado con estrategias Cache-First para activos est?ticos y Stale-While-Revalidate para cat?logo.</li>
+            <li>Persistencia local sincronizada entre pesta?as y respaldo en la nube con Supabase.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Suite de Pruebas Integrada</h3>
+          <ul>
+            <li>Panel de diagn?stico QA protegido con 87 verificaciones funcionales en 10 grupos.</li>
+            <li>Exportaci?n e importaci?n validada de respaldos JSON con verificaci?n de esquema.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCI?N 4: ARQUITECTURA -->
+    <section id="arquitectura">
+      <span class="sec-tag">Secci?n 04 ? Dise?o T?cnico</span>
+      <h2>4. Arquitectura del Sistema: separaci?n estricta de responsabilidades y seguridad por capas</h2>
+      <p>
+        El sistema sigue una arquitectura modular desacoplada documentada mediante diagramas C4 y Registros de Decisiones
+        de Arquitectura (ADRs en <code>docs/adr/</code>). En el cliente, la l?gica de dominio puro (c?lculo de precios,
+        reglas de carrito, validaci?n de perfiles, seguridad y datos) est? aislada de la capa de presentaci?n DOM
+        (<code>js/vistas.js</code>), lo que permite probar cada m?dulo de forma determinista sin dependencias de navegador.
+      </p>
+      <p>
+        En la capa intermedia, las funciones serverless desplegadas en Vercel (<code>api/confirmar-pago.js</code>,
+        <code>api/_rate-limit.js</code>, <code>api/admin-guard.js</code> y <code>api/health.js</code>) aplican limitaci?n de
+        tasa por direcci?n IP, verificaci?n criptogr?fica de pagos y cabeceras HTTP de endurecimiento (CSP, HSTS,
+        X-Frame-Options y Referrer-Policy). Finalmente, la capa de datos en PostgreSQL sobre Supabase garantiza
+        consistencia ACID mediante funciones RPC transaccionales (<code>crear_pedido_completo</code>) y pol?ticas RLS.
+      </p>
+      <div class="visual-frame">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MjAgMzkwIiB3aWR0aD0iODIwIiBoZWlnaHQ9IjM5MCI+CiAgPHJlY3Qgd2lkdGg9IjgyMCIgaGVpZ2h0PSIzOTAiIHJ4PSIxOCIgZmlsbD0iIzBmMTcyYSIvPgogIDx0ZXh0IHg9IjQxMCIgeT0iMzYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmOGZhZmMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTYiPkFycXVpdGVjdHVyYSBEZXNhY29wbGFkYSBlbiBDYXBhcyA/IEVzdGFtcGEgSE48L3RleHQ+CgogIDxyZWN0IHg9IjMwIiB5PSI2NCIgd2lkdGg9IjIzMCIgaGVpZ2h0PSIyOTIiIHJ4PSIxNCIgZmlsbD0iIzFlMjkzYiIgc3Ryb2tlPSIjMzhiZGY4IiBzdHJva2Utd2lkdGg9IjEuOCIvPgogIDx0ZXh0IHg9IjE0NSIgeT0iOTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzOGJkZjgiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjEuIENsaWVudGUgU1BBIC8gUFdBPC90ZXh0PgogIDxyZWN0IHg9IjQ2IiB5PSIxMDgiIHdpZHRoPSIxOTgiIGhlaWdodD0iNDQiIHJ4PSI4IiBmaWxsPSIjMGYxNzJhIi8+CiAgPHRleHQgeD0iMTQ1IiB5PSIxMzUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNlMmU4ZjAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPlZpc3RhcyB5IENhdD9sb2dvIChqcy92aXN0YXMuanMpPC90ZXh0PgogIDxyZWN0IHg9IjQ2IiB5PSIxNjIiIHdpZHRoPSIxOTgiIGhlaWdodD0iNDQiIHJ4PSI4IiBmaWxsPSIjMGYxNzJhIi8+CiAgPHRleHQgeD0iMTQ1IiB5PSIxODkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNlMmU4ZjAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPk1vdG9yIFByZWNpb3MgJmFtcDsgQ2Fycml0bzwvdGV4dD4KICA8cmVjdCB4PSI0NiIgeT0iMjE2IiB3aWR0aD0iMTk4IiBoZWlnaHQ9IjQ0IiByeD0iOCIgZmlsbD0iIzBmMTcyYSIvPgogIDx0ZXh0IHg9IjE0NSIgeT0iMjQzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZTJlOGYwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5BZGFwdGFkb3IgUGFnb3MgKGludGVncmF0aW9ucy8pPC90ZXh0PgogIDxyZWN0IHg9IjQ2IiB5PSIyNzAiIHdpZHRoPSIxOTgiIGhlaWdodD0iNjgiIHJ4PSI4IiBmaWxsPSIjMGYxNzJhIiBzdHJva2U9IiM0NzU1NjkiLz4KICA8dGV4dCB4PSIxNDUiIHk9IjI5OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzM0ZDM5OSIgZm9udC13ZWlnaHQ9IjYwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+T2ZmbGluZS1GaXJzdCAmYW1wOyBDYWNoZTwvdGV4dD4KICA8dGV4dCB4PSIxNDUiIHk9IjMxOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzk0YTNiOCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMSI+U2VydmljZSBXb3JrZXIgKHN3LmpzKSArIExvY2FsU3RvcmFnZTwvdGV4dD4KCiAgPGxpbmUgeDE9IjI2MCIgeTE9IjIxMCIgeDI9IjI5OCIgeTI9IjIxMCIgc3Ryb2tlPSIjMzhiZGY4IiBzdHJva2Utd2lkdGg9IjIuNSIvPgogIDxwb2x5Z29uIHBvaW50cz0iMjk4LDIwNCAzMTAsMjEwIDI5OCwyMTYiIGZpbGw9IiMzOGJkZjgiLz4KCiAgPHJlY3QgeD0iMzEwIiB5PSI2NCIgd2lkdGg9IjIxNSIgaGVpZ2h0PSIyOTIiIHJ4PSIxNCIgZmlsbD0iIzFlMjkzYiIgc3Ryb2tlPSIjYTg1NWY3IiBzdHJva2Utd2lkdGg9IjEuOCIvPgogIDx0ZXh0IHg9IjQxNyIgeT0iOTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjMDg0ZmMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiPjIuIFZlcmNlbCBFZGdlICZhbXA7IEFQSTwvdGV4dD4KICA8cmVjdCB4PSIzMjYiIHk9IjEwOCIgd2lkdGg9IjE4MyIgaGVpZ2h0PSI1NCIgcng9IjgiIGZpbGw9IiMwZjE3MmEiLz4KICA8dGV4dCB4PSI0MTciIHk9IjEzMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2Y4ZmFmYyIgZm9udC13ZWlnaHQ9IjYwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+L2FwaS9jb25maXJtYXItcGFnby5qczwvdGV4dD4KICA8dGV4dCB4PSI0MTciIHk9IjE1MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzk0YTNiOCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMSI+VG9rZW5pemFjaT9uIHkgdmVyaWZpY2FjaT9uIEhNQUM8L3RleHQ+CiAgPHJlY3QgeD0iMzI2IiB5PSIxNzQiIHdpZHRoPSIxODMiIGhlaWdodD0iNTQiIHJ4PSI4IiBmaWxsPSIjMGYxNzJhIi8+CiAgPHRleHQgeD0iNDE3IiB5PSIxOTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmOGZhZmMiIGZvbnQtd2VpZ2h0PSI2MDAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPi9hcGkvX3JhdGUtbGltaXQuanM8L3RleHQ+CiAgPHRleHQgeD0iNDE3IiB5PSIyMTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5NGEzYjgiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiPk1pdGlnYWNpP24gZGUgYWJ1c28gLyBERG9TPC90ZXh0PgogIDxyZWN0IHg9IjMyNiIgeT0iMjQwIiB3aWR0aD0iMTgzIiBoZWlnaHQ9Ijk4IiByeD0iOCIgZmlsbD0iIzBmMTcyYSIvPgogIDx0ZXh0IHg9IjQxNyIgeT0iMjY2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZjhmYWZjIiBmb250LXdlaWdodD0iNjAwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj4vYXBpL2FkbWluLWd1YXJkICZhbXA7IGhlYWx0aDwvdGV4dD4KICA8dGV4dCB4PSI0MTciIHk9IjI4NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzk0YTNiOCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMSI+Q2FiZWNlcmFzIENTUCwgSFNUUywgWC1GcmFtZTwvdGV4dD4KICA8dGV4dCB4PSI0MTciIHk9IjMwNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzk0YTNiOCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMSI+RG9ja2VyICsgTmdpbnggbGlzdG8gcGFyYSBudWJlPC90ZXh0PgoKICA8bGluZSB4MT0iNTI1IiB5MT0iMjEwIiB4Mj0iNTYzIiB5Mj0iMjEwIiBzdHJva2U9IiNjMDg0ZmMiIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1NjMsMjA0IDU3NSwyMTAgNTYzLDIxNiIgZmlsbD0iI2MwODRmYyIvPgoKICA8cmVjdCB4PSI1NzUiIHk9IjY0IiB3aWR0aD0iMjE1IiBoZWlnaHQ9IjI5MiIgcng9IjE0IiBmaWxsPSIjMWUyOTNiIiBzdHJva2U9IiMxMGI5ODEiIHN0cm9rZS13aWR0aD0iMS44Ii8+CiAgPHRleHQgeD0iNjgyIiB5PSI5MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzM0ZDM5OSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCI+My4gU3VwYWJhc2UgQ2xvdWQ8L3RleHQ+CiAgPHJlY3QgeD0iNTkxIiB5PSIxMDgiIHdpZHRoPSIxODMiIGhlaWdodD0iNTQiIHJ4PSI4IiBmaWxsPSIjMGYxNzJhIi8+CiAgPHRleHQgeD0iNjgyIiB5PSIxMzIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmOGZhZmMiIGZvbnQtd2VpZ2h0PSI2MDAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPlBvc3RncmVTUUwgKyBSTFM8L3RleHQ+CiAgPHRleHQgeD0iNjgyIiB5PSIxNTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5NGEzYjgiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiPkFpc2xhbWllbnRvIGVzdHJpY3RvIHBvciB1c3VhcmlvPC90ZXh0PgogIDxyZWN0IHg9IjU5MSIgeT0iMTc0IiB3aWR0aD0iMTgzIiBoZWlnaHQ9IjU0IiByeD0iOCIgZmlsbD0iIzBmMTcyYSIvPgogIDx0ZXh0IHg9IjY4MiIgeT0iMTk4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZjhmYWZjIiBmb250LXdlaWdodD0iNjAwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5SUEMgVHJhbnNhY2Npb25hbDwvdGV4dD4KICA8dGV4dCB4PSI2ODIiIHk9IjIxNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzk0YTNiOCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMSI+U3RvY2ssIHB1bnRvcyB5IHBhZ28gYXQ/bWljb3M8L3RleHQ+CiAgPHJlY3QgeD0iNTkxIiB5PSIyNDAiIHdpZHRoPSIxODMiIGhlaWdodD0iOTgiIHJ4PSI4IiBmaWxsPSIjMGYxNzJhIi8+CiAgPHRleHQgeD0iNjgyIiB5PSIyNjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmOGZhZmMiIGZvbnQtd2VpZ2h0PSI2MDAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPkF1dGggJmFtcDsgU3RvcmFnZTwvdGV4dD4KICA8dGV4dCB4PSI2ODIiIHk9IjI4NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzk0YTNiOCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMSI+Um9sZXM6IGNsaWVudGUsIGFkbWluLCB0ZXN0ZXI8L3RleHQ+CiAgPHRleHQgeD0iNjgyIiB5PSIzMDYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5NGEzYjgiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiPkJ1Y2tldCBwP2JsaWNvIGRlIGVzdGFtcGFkb3M8L3RleHQ+Cjwvc3ZnPg==" alt="Diagrama de arquitectura de 3 capas de Estampa HN">
+        <p class="caption">Figura 2. Flujo arquitect?nico entre el cliente SPA/PWA, las funciones serverless en Vercel y Supabase PostgreSQL.</p>
+      </div>
+      <div class="visual-frame">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MjAgMjYwIiB3aWR0aD0iODIwIiBoZWlnaHQ9IjI2MCI+CiAgPHJlY3Qgd2lkdGg9IjgyMCIgaGVpZ2h0PSIyNjAiIHJ4PSIxOCIgZmlsbD0iIzBmMTcyYSIvPgogIDx0ZXh0IHg9IjQxMCIgeT0iMzQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmOGZhZmMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTUiPkZsdWpvIGRlIENoZWNrb3V0IFRva2VuaXphZG8gKENlcm8gQWxtYWNlbmFtaWVudG8gZGUgUEFOL0NWVik8L3RleHQ+CgogIDxyZWN0IHg9IjI4IiB5PSI2NCIgd2lkdGg9IjE3MiIgaGVpZ2h0PSIxNTYiIHJ4PSIxMiIgZmlsbD0iIzFlMjkzYiIgc3Ryb2tlPSIjMzhiZGY4Ii8+CiAgPHRleHQgeD0iMTE0IiB5PSI5MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzM4YmRmOCIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+UGFzbyAxID8gVmFsaWRhY2k/bjwvdGV4dD4KICA8dGV4dCB4PSIxMTQiIHk9IjExOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2UyZThmMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+QWxnb3JpdG1vIGRlIEx1aG48L3RleHQ+CiAgPHRleHQgeD0iMTE0IiB5PSIxNDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNlMmU4ZjAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPlZlbmNpbWllbnRvIHkgQ1ZWPC90ZXh0PgogIDx0ZXh0IHg9IjExNCIgeT0iMTYyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTRhM2I4IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIj5FbiBtZW1vcmlhIHZvbD90aWw8L3RleHQ+CiAgPHRleHQgeD0iMTE0IiB5PSIxODIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5NGEzYjgiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiPm51bmNhIHRvY2EgZGlzY288L3RleHQ+CgogIDxsaW5lIHgxPSIyMDAiIHkxPSIxNDIiIHgyPSIyMjYiIHkyPSIxNDIiIHN0cm9rZT0iIzM4YmRmOCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHJlY3QgeD0iMjI2IiB5PSI2NCIgd2lkdGg9IjE3MiIgaGVpZ2h0PSIxNTYiIHJ4PSIxMiIgZmlsbD0iIzFlMjkzYiIgc3Ryb2tlPSIjYTg1NWY3Ii8+CiAgPHRleHQgeD0iMzEyIiB5PSI5MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2MwODRmYyIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+UGFzbyAyID8gVG9rZW5pemFjaT9uPC90ZXh0PgogIDx0ZXh0IHg9IjMxMiIgeT0iMTE4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZTJlOGYwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5pbnRlZ3JhdGlvbnMvcGFnb3MuanM8L3RleHQ+CiAgPHRleHQgeD0iMzEyIiB5PSIxNDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNlMmU4ZjAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPkdlbmVyYSB0b2tfZWhuXyo8L3RleHQ+CiAgPHRleHQgeD0iMzEyIiB5PSIxNjIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5NGEzYjgiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiPkNvbnNlcnZhIHNvbG8gbWFyY2E8L3RleHQ+CiAgPHRleHQgeD0iMzEyIiB5PSIxODIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5NGEzYjgiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiPnkgP2x0aW1vcyA0IGQ/Z2l0b3M8L3RleHQ+CgogIDxsaW5lIHgxPSIzOTgiIHkxPSIxNDIiIHgyPSI0MjQiIHkyPSIxNDIiIHN0cm9rZT0iI2MwODRmYyIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHJlY3QgeD0iNDI0IiB5PSI2NCIgd2lkdGg9IjE3MiIgaGVpZ2h0PSIxNTYiIHJ4PSIxMiIgZmlsbD0iIzFlMjkzYiIgc3Ryb2tlPSIjZjU5ZTBiIi8+CiAgPHRleHQgeD0iNTEwIiB5PSI5MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZiYmYyNCIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+UGFzbyAzID8gQ29uZmlybWFjaT9uPC90ZXh0PgogIDx0ZXh0IHg9IjUxMCIgeT0iMTE4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZTJlOGYwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5QT1NUIC9hcGkvY29uZmlybWFyLXBhZ288L3RleHQ+CiAgPHRleHQgeD0iNTEwIiB5PSIxNDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNlMmU4ZjAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPkZpcm1hIEhNQUMtU0hBMjU2PC90ZXh0PgogIDx0ZXh0IHg9IjUxMCIgeT0iMTYyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTRhM2I4IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIj5SZWZlcmVuY2lhID9uaWNhIEVITjwvdGV4dD4KICA8dGV4dCB4PSI1MTAiIHk9IjE4MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzk0YTNiOCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMSI+QW50aS1yZXBsYXkgJmFtcDsgUmF0ZS1MaW1pdDwvdGV4dD4KCiAgPGxpbmUgeDE9IjU5NiIgeTE9IjE0MiIgeDI9IjYyMiIgeTI9IjE0MiIgc3Ryb2tlPSIjZmJiZjI0IiBzdHJva2Utd2lkdGg9IjIiLz4KICA8cmVjdCB4PSI2MjIiIHk9IjY0IiB3aWR0aD0iMTcwIiBoZWlnaHQ9IjE1NiIgcng9IjEyIiBmaWxsPSIjMWUyOTNiIiBzdHJva2U9IiMxMGI5ODEiLz4KICA8dGV4dCB4PSI3MDciIHk9IjkyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMzRkMzk5IiBmb250LXdlaWdodD0iNzAwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5QYXNvIDQgPyBQZXJzaXN0ZW5jaWE8L3RleHQ+CiAgPHRleHQgeD0iNzA3IiB5PSIxMTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNlMmU4ZjAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPlJQQyBjcmVhcl9wZWRpZG9fY29tcGxldG88L3RleHQ+CiAgPHRleHQgeD0iNzA3IiB5PSIxNDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNlMmU4ZjAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPkRlc2N1ZW50byBkZSBpbnZlbnRhcmlvPC90ZXh0PgogIDx0ZXh0IHg9IjcwNyIgeT0iMTYyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTRhM2I4IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIj5BY3JlZGl0YWNpP24gZGUgcHVudG9zPC90ZXh0PgogIDx0ZXh0IHg9IjcwNyIgeT0iMTgyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTRhM2I4IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIj5GYWN0dXJhIGRpZ2l0YWwgYWlzbGFkYTwvdGV4dD4KPC9zdmc+" alt="Flujo de validaci?n, tokenizaci?n y persistencia transaccional de pagos">
+        <p class="caption">Figura 3. Pipeline de pago tokenizado: validaci?n Luhn en memoria, generaci?n de token, firma HMAC y RPC at?mico.</p>
+      </div>
+    </section>
+
+    <!-- SECCI?N 5: TECNOLOG?AS -->
+    <section id="tecnologias">
+      <span class="sec-tag">Secci?n 05 ? Stack Tecnol?gico</span>
+      <h2>5. Stack y Tecnolog?as Empleadas</h2>
+      <p>
+        Cada componente tecnol?gico fue seleccionado bajo criterios de cero sobrecarga innecesaria, portabilidad en
+        contenedores y facilidad de auditor?a automatizada:
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Capa</th>
+            <th>Tecnolog?as y Est?ndares</th>
+            <th>Prop?sito en Estampa HN</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Frontend &amp; PWA</strong></td>
+            <td>HTML5 sem?ntico, CSS3 responsivo, JavaScript ES2023 modular, Web Crypto API, Service Worker</td>
+            <td>Interfaz r?pida sin frameworks pesados, renderizado seguro contra XSS y operaci?n offline.</td>
+          </tr>
+          <tr>
+            <td><strong>Backend Serverless</strong></td>
+            <td>Node.js (Vercel Functions), Crypto HMAC-SHA256, Rate Limiting en memoria</td>
+            <td>Confirmaci?n de pagos tokenizados, protecci?n contra fuerza bruta y monitoreo de salud.</td>
+          </tr>
+          <tr>
+            <td><strong>Base de Datos &amp; Auth</strong></td>
+            <td>Supabase (PostgreSQL, Row-Level Security, PL/pgSQL RPC, Storage Buckets)</td>
+            <td>Persistencia multiusuario aislada, control de inventario at?mico y almacenamiento de im?genes.</td>
+          </tr>
+          <tr>
+            <td><strong>Despliegue &amp; Contenedores</strong></td>
+            <td>Vercel Edge Network, Docker, Docker Compose, Nginx</td>
+            <td>Entrega continua desde GitHub y portabilidad completa para servidores propios con Nginx.</td>
+          </tr>
+          <tr>
+            <td><strong>Calidad &amp; DevSecOps</strong></td>
+            <td>Node Test Runner, c8 (cobertura LCOV), Playwright E2E, GitHub Actions, SonarCloud</td>
+            <td>11 suites unitarias, 87 pruebas E2E en Chromium y an?lisis est?tico continuo en cada PR.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="visual-frame">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MjAgMjQwIiB3aWR0aD0iODIwIiBoZWlnaHQ9IjI0MCI+CiAgPHJlY3Qgd2lkdGg9IjgyMCIgaGVpZ2h0PSIyNDAiIHJ4PSIxOCIgZmlsbD0iIzBmMTcyYSIvPgogIDx0ZXh0IHg9IjQxMCIgeT0iMzQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmOGZhZmMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTUiPkFzZWd1cmFtaWVudG8gZGUgQ2FsaWRhZCBDb250aW51byA/IENJL0NELCBQbGF5d3JpZ2h0IEUyRSB5IFNvbmFyQ2xvdWQ8L3RleHQ+CgogIDxyZWN0IHg9IjM0IiB5PSI2MCIgd2lkdGg9IjIzMCIgaGVpZ2h0PSIxNDYiIHJ4PSIxMiIgZmlsbD0iIzFlMjkzYiIgc3Ryb2tlPSIjMTBiOTgxIi8+CiAgPHRleHQgeD0iMTQ5IiB5PSI5NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzM0ZDM5OSIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyOCI+ODcgLyA4NzwvdGV4dD4KICA8dGV4dCB4PSIxNDkiIHk9IjEyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2Y4ZmFmYyIgZm9udC13ZWlnaHQ9IjYwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+UHJ1ZWJhcyBFMkUgZW4gVmVyZGU8L3RleHQ+CiAgPHRleHQgeD0iMTQ5IiB5PSIxNDYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5NGEzYjgiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiPjEwIGdydXBvcyBmdW5jaW9uYWxlcyBlbjwvdGV4dD4KICA8dGV4dCB4PSIxNDkiIHk9IjE2NCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzk0YTNiOCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMSI+Q2hyb21pdW0gaGVhZGxlc3MgKFBsYXl3cmlnaHQpPC90ZXh0PgoKICA8cmVjdCB4PSIyOTUiIHk9IjYwIiB3aWR0aD0iMjMwIiBoZWlnaHQ9IjE0NiIgcng9IjEyIiBmaWxsPSIjMWUyOTNiIiBzdHJva2U9IiMzOGJkZjgiLz4KICA8dGV4dCB4PSI0MTAiIHk9Ijk2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMzhiZGY4IiBmb250LXdlaWdodD0iODAwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI4Ij4xMSBTdWl0ZXM8L3RleHQ+CiAgPHRleHQgeD0iNDEwIiB5PSIxMjIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmOGZhZmMiIGZvbnQtd2VpZ2h0PSI2MDAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiPlRlc3RzIFVuaXRhcmlvcyArIGM4IExDT1Y8L3RleHQ+CiAgPHRleHQgeD0iNDEwIiB5PSIxNDYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5NGEzYjgiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiPlByZWNpb3MsIGNhcnJpdG8sIHNlZ3VyaWRhZCw8L3RleHQ+CiAgPHRleHQgeD0iNDEwIiB5PSIxNjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5NGEzYjgiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiPmNvb2tpZXMsIGNhdD9sb2dvIHkgZG9taW5pbzwvdGV4dD4KCiAgPHJlY3QgeD0iNTU2IiB5PSI2MCIgd2lkdGg9IjIzMCIgaGVpZ2h0PSIxNDYiIHJ4PSIxMiIgZmlsbD0iIzFlMjkzYiIgc3Ryb2tlPSIjYzA4NGZjIi8+CiAgPHRleHQgeD0iNjcxIiB5PSI5NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2MwODRmYyIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyOCI+T1dBU1AgKyBSTFM8L3RleHQ+CiAgPHRleHQgeD0iNjcxIiB5PSIxMjIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmOGZhZmMiIGZvbnQtd2VpZ2h0PSI2MDAiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiPkJsaW5kYWplIHkgQXVkaXRvcj9hPC90ZXh0PgogIDx0ZXh0IHg9IjY3MSIgeT0iMTQ2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTRhM2I4IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIj5QQktERjIsIGVzY2FwZSBIVE1ML1hTUyw8L3RleHQ+CiAgPHRleHQgeD0iNjcxIiB5PSIxNjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5NGEzYjgiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiPkNTUCBlc3RyaWN0YSB5IFF1YWxpdHkgR2F0ZTwvdGV4dD4KPC9zdmc+" alt="M?tricas de pruebas automatizadas E2E, cobertura unitaria y seguridad OWASP">
+        <p class="caption">Figura 4. Pipeline de verificaci?n automatizada ejecutado en GitHub Actions antes de cada fusi?n a producci?n.</p>
+      </div>
+    </section>
+
+    <!-- SECCI?N 6: MANUAL DE USO -->
+    <section id="manual">
+      <span class="sec-tag">Secci?n 06 ? Gu?a Operativa</span>
+      <h2>6. Manual de Uso Paso a Paso</h2>
+      <p>
+        Sigue esta gu?a pr?ctica para operar la plataforma tanto desde la perspectiva de un comprador como desde la
+        gesti?n administrativa y de verificaci?n t?cnica:
+      </p>
+      <ol>
+        <li>
+          <strong>Acceso a la tienda y configuraci?n de privacidad:</strong> Ingresa a
+          <a href="https://tienda-camisas-five.vercel.app" target="_blank" rel="noopener">https://tienda-camisas-five.vercel.app</a>. Al cargar la vitrina, acepta o
+          personaliza tus preferencias de cookies funcionales en el banner inferior para habilitar el guardado de sesi?n
+          y carrito.
+        </li>
+        <li>
+          <strong>Exploraci?n y personalizaci?n de camisa:</strong> Utiliza la barra de b?squeda o los filtros de
+          categor?a en la vista <em>Tienda</em>. Selecciona el modelo deseado, elige color, talla (S a XL) e ingresa el
+          texto o referencia de estampado que deseas aplicar.
+        </li>
+        <li>
+          <strong>Gesti?n del carrito y aplicaci?n de beneficios:</strong> Abre el carrito lateral o superior, ajusta
+          las cantidades y aplica un c?digo promocional vigente (por ejemplo, <code>ESTAMPA10</code>) o activa el canje
+          de puntos acumulados en tu perfil.
+        </li>
+        <li>
+          <strong>Registro de cliente y checkout seguro:</strong> Inicia sesi?n o crea una cuenta en segundos. En la
+          pantalla de pago, completa la direcci?n de entrega en Honduras y elige entre pago con tarjeta (validado
+          mediante tokenizaci?n segura) o pago contra entrega.
+        </li>
+        <li>
+          <strong>Seguimiento y comprobante de orden:</strong> Una vez confirmado el pedido, dir?gete a la secci?n
+          <em>Mis Pedidos</em> para visualizar el n?mero de orden, el estado actualizado en tiempo real y el desglose
+          de pago con los ?ltimos 4 d?gitos de referencia.
+        </li>
+        <li>
+          <strong>Administraci?n del cat?logo (Rol Administrador):</strong> Accede a la ruta <code>#admin</code> con
+          credenciales administrativas para publicar nuevos dise?os, ajustar precios o existencias y actualizar el
+          estado log?stico de las ?rdenes de los clientes.
+        </li>
+      </ol>
+    </section>
+
+    <!-- SECCI?N 7: CLIENTE -->
+    <section id="cliente">
+      <span class="sec-tag">Secci?n 07 ? Contexto Comercial</span>
+      <h2>7. Cliente y Caso de Negocio: Estampa HN</h2>
+      <p>
+        <strong>Estampa HN</strong> est? concebido para marcas hondure?as de ropa personalizada, talleres de estampado
+        digital y emprendimientos textiles con sede en San Pedro Sula y cobertura nacional. El modelo de negocio atiende
+        tanto pedidos unitarios personalizados (regalos, eventos, creadores de contenido) como lotes corporativos o
+        universitarios.
+      </p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Impacto Operativo Medible</h3>
+          <p>
+            Automatiza el 100 % del c?lculo de cotizaciones, elimina errores de transcripci?n manual de tallas y
+            reduce el tiempo de cierre de venta de horas de chat a menos de dos minutos de autogesti?n en l?nea.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Escalabilidad y Portabilidad</h3>
+          <p>
+            Gracias a su despliegue h?brido en Vercel y su empaquetado listo en Docker + Nginx, el comercio puede
+            operar inicialmente con costo de infraestructura m?nimo y escalar hacia servidores dedicados sin reescribir
+            el c?digo fuente.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCI?N 8: AUTOR -->
+    <section id="autor">
+      <span class="sec-tag">Secci?n 08 ? Cr?ditos y Auditor?a</span>
+      <h2>8. Autor del Proyecto y Prueba de Autor?a</h2>
+      <p>
+        Este sistema fue dise?ado, desarrollado, probado y desplegado ?ntegramente por:
+      </p>
+      <ul>
+        <li><strong>Autor:</strong> Oscar Javier Valdez Pineda</li>
+        <li><strong>Formaci?n Acad?mica:</strong> Estudiante de Ingenier?a en Inform?tica ? CEUTEC (San Pedro Sula, Cort?s, Honduras)</li>
+        <li><strong>Asignatura:</strong> Ingenier?a de Software II</li>
+        <li><strong>Perfil de GitHub:</strong> <a href="https://github.com/oscar-javier" target="_blank" rel="noopener">https://github.com/oscar-javier</a></li>
+        <li><strong>Repositorio del Proyecto:</strong> <a href="https://github.com/oscar-javier/tienda-camisas" target="_blank" rel="noopener">https://github.com/oscar-javier/tienda-camisas</a></li>
+        <li><strong>Aplicaci?n Publicada en Vivo:</strong> <a href="https://tienda-camisas-five.vercel.app" target="_blank" rel="noopener">https://tienda-camisas-five.vercel.app</a></li>
+        <li><strong>C?digo de Verificaci?n Oficial (<code>verificacion.txt</code>):</strong> <code>LEARN-CAP-0D656C92</code></li>
+      </ul>
+    </section>
+
+    <footer>
+      Estampa HN ? Documentaci?n Autocontenida de Producto ? C?digo de Autor?a: <strong>LEARN-CAP-0D656C92</strong>
+    </footer>
+  </main>
+
+</body>
+</html>
