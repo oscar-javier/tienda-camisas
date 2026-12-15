@@ -77,6 +77,30 @@ describe("Dominio del carrito y estrategias de descuento (js/carrito.js)", () =>
     assert.equal(desglose.ship, 0);
     assert.equal(desglose.total, 1000);
   });
+
+  test("sanitizarMetadatosPago elimina PAN, CVV y vencimiento", () => {
+    const pago = carritoApi.sanitizarMetadatosPago({
+      method: "card",
+      provider: "estampa_demo_simulator",
+      paymentReference: "sim_pay_abc123",
+      paymentStatus: "autorizado",
+      brand: "Visa",
+      last4: "4242",
+      card: "4242424242424242",
+      cvv: "123",
+      exp: "12/30",
+    });
+
+    assert.deepEqual({ ...pago }, {
+      method: "card",
+      provider: "estampa_demo_simulator",
+      paymentReference: "sim_pay_abc123",
+      paymentStatus: "autorizado",
+      brand: "Visa",
+      last4: "4242",
+    });
+    assert.equal(Object.isFrozen(pago), true);
+  });
 });
 
 describe("Capa Repository con dobles de prueba mocks/stubs (js/supabase.js)", () => {
@@ -99,11 +123,19 @@ describe("Capa Repository con dobles de prueba mocks/stubs (js/supabase.js)", ()
       items: [{ product_id: "prod-1", quantity: 2 }],
       total: 800,
       shipping_address: "San Pedro Sula",
+      payment_reference: "sim_pay_abc123",
+      payment_provider: "estampa_demo_simulator",
+      payment_status: "pendiente",
+      card_last4: "4242",
     });
 
     assert.equal(resultado.ok, true);
     assert.equal(llamadaRpc.nombre, "crear_pedido_seguro");
     assert.equal(llamadaRpc.params.p_total, 800);
+    assert.equal(llamadaRpc.params.p_payment_reference, "sim_pay_abc123");
+    assert.equal(llamadaRpc.params.p_payment_provider, "estampa_demo_simulator");
+    assert.equal(llamadaRpc.params.p_payment_status, "pendiente");
+    assert.equal(llamadaRpc.params.p_card_last4, "4242");
   });
 
   test("pedidosRepo.crear maneja errores de red sin lanzar excepciones no controladas", async () => {

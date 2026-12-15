@@ -148,9 +148,10 @@
   async function sincronizarPedidosSupabase() {
     const api = window.EstampaSupabase;
     const usuarioActual = user();
-    if (!usuarioActual || S.qaRunning || !api || typeof api.obtenerPedidos !== "function") return;
+    if (!usuarioActual || S.qaRunning || location.hash === "#tester" || location.hash === "#autotest" || !api || typeof api.obtenerPedidos !== "function") return;
     try {
       const remotos = await api.obtenerPedidos();
+      if (S.qaRunning || location.hash === "#tester" || location.hash === "#autotest") return;
       if (!Array.isArray(remotos) || !remotos.length) return;
       const mapaEstado = {
         pagado: "Pagado",
