@@ -872,7 +872,7 @@
     }
   }
 
-  async function procesarPagoTarjeta(datosPago, monto) {
+  async function procesarPagoTarjeta(datosPago, monto = 0) {
     const adaptador = typeof window !== "undefined" ? window.EstampaPagos : null;
     if (!adaptador || typeof adaptador.tokenizarTarjeta !== "function") {
       descartarDatosTarjeta(datosPago);
@@ -926,6 +926,12 @@
       return { ok: false, error: "Selecciona un método de pago." };
     }
 
+    const desglosePreCheckout = calcularDesglosePedido(db.cart, {
+      coupon,
+      redeem,
+      u: usuarioActual,
+    });
+
     for (const itemCarrito of db.cart) {
       const prodLocal = obtenerProductoPorId(itemCarrito.pid);
       if (prodLocal && typeof prodLocal.stock === "number" && prodLocal.stock < itemCarrito.qty) {
@@ -944,12 +950,6 @@
       city: contact.city.trim(),
       addr: contact.addr.trim(),
     };
-
-    const desglosePreCheckout = calcularDesglosePedido(db.cart, {
-      coupon,
-      redeem,
-      u: usuarioActual,
-    });
 
     let registroPago = sanitizarMetadatosPago({ method: pay.method });
     if (pay.method === "card") {
