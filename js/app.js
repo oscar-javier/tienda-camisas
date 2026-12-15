@@ -282,20 +282,43 @@
   }
 
   function inicializarAvisoCookies() {
-    const gestor = window.EstampaCookies;
+    const g = window.EstampaCookies;
     const banner = document.getElementById("cookieBanner");
-    if (!gestor || !banner) return;
+    const cfg = document.getElementById("cookieConfigPanel");
+    const chkPref = document.getElementById("chkCookiePreferencias");
+    const chkAna = document.getElementById("chkCookieAnalitica");
+    const openBtn = document.getElementById("openCookieSettingsBtn");
+    const configBtn = banner && banner.querySelector('[data-cookie-act="toggle-config"]');
+    if (!g || !banner) return;
 
-    if (!gestor.obtenerConsentimiento()) {
+    const abrir = (conPanel = false) => {
+      const actual = g.obtenerConsentimiento();
+      if (chkPref) chkPref.checked = Boolean(actual && actual.preferencias);
+      if (chkAna) chkAna.checked = Boolean(actual && actual.analitica);
+      if (cfg) cfg.hidden = !conPanel;
+      if (configBtn) configBtn.setAttribute("aria-expanded", String(conPanel));
       banner.hidden = false;
       banner.style.display = "flex";
-    }
+    };
 
-    banner.addEventListener("click", (evento) => {
-      const boton = evento.target.closest("[data-cookie-act]");
-      if (!boton) return;
-      const aceptarTodas = boton.dataset.cookieAct === "accept";
-      gestor.guardarConsentimiento({ preferencias: aceptarTodas });
+    if (!g.obtenerConsentimiento()) abrir(false);
+    if (openBtn) openBtn.addEventListener("click", () => abrir(true));
+
+    banner.addEventListener("click", (e) => {
+      const act = e.target.closest("[data-cookie-act]")?.dataset.cookieAct;
+      if (!act) return;
+      if (act === "toggle-config" && cfg) {
+        cfg.hidden = !cfg.hidden;
+        if (configBtn) configBtn.setAttribute("aria-expanded", String(!cfg.hidden));
+        return;
+      }
+      const prefs =
+        act === "accept"
+          ? { preferencias: true, analitica: true }
+          : act === "reject"
+            ? { preferencias: false, analitica: false }
+            : { preferencias: Boolean(chkPref?.checked), analitica: Boolean(chkAna?.checked) };
+      g.guardarConsentimiento(prefs);
       banner.hidden = true;
       banner.style.display = "none";
     });

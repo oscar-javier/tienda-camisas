@@ -1,4 +1,4 @@
-﻿const test = require("node:test");
+const test = require("node:test");
 const assert = require("node:assert/strict");
 const cookies = require("../js/cookies.js");
 
@@ -40,15 +40,40 @@ test("construirCadenaCookie aplica SameSite=Strict, Path=/ y Secure por defecto"
   assert.match(cadena, /Secure$/);
 });
 
-test("guardarConsentimiento y obtenerConsentimiento persisten y leen preferencias", () => {
+test("bloqueo previo impide escribir cookies opcionales antes de aceptacion explicita", () => {
   const doc = crearDocumentoMock();
-  assert.equal(cookies.obtenerConsentimiento(doc), null);
+  assert.equal(cookies.tienePermisoCategoria("esenciales", doc), true);
+  assert.equal(cookies.tienePermisoCategoria("preferencias", doc), false);
+  assert.equal(cookies.tienePermisoCategoria("analitica", doc), false);
 
-  const guardado = cookies.guardarConsentimiento({ preferencias: true }, {}, doc);
-  assert.equal(guardado.esenciales, true);
-  assert.equal(guardado.preferencias, true);
+  const intentoPref = cookies.guardarCookieOpcional("preferencias", "estampa_pref_tema", "oscuro", {}, doc);
+  const intentoAna = cookies.guardarCookieOpcional("analitica", "estampa_metricas_uso", "1", {}, doc);
 
-  const leido = cookies.obtenerConsentimiento(doc);
-  assert.equal(leido.esenciales, true);
-  assert.equal(leido.preferencias, true);
+  assert.equal(intentoPref.guardada, false);
+  assert.equal(intentoAna.guardada, false);
+  assert.equal(cookies.leerCookie("estampa_pref_tema", doc), null);
+  assert.equal(cookies.leerCookie("estampa_metricas_uso", doc), null);
+});
+
+test("guardarConsentimiento registra version de politica, fecha ISO y permite revocar purgado opcionales", () => {
+  const doc = crearDocumentoMock();
+
+  const aceptado = cookies.guardarConsentimiento({ preferencias: true, analitica: true }, {}, doc);
+  assert.equal(aceptado.esenciales, true);
+  assert.equal(aceptado.preferencias, true);
+  assert.equal(aceptado.analitica, true);
+  assert.equal(aceptado.versionPolitica, cookies.VERSION_POLITICA_COOKIES);
+  assert.ok(!Number.isNaN(Date.parse(aceptado.fechaAceptacion)));
+
+  assert.equal(cookies.guardarCookieOpcional("preferencias", "estampa_pref_tema", "oscuro", {}, doc).guardada, true);
+  assert.equal(cookies.guardarCookieOpcional("analitica", "estampa_metricas_uso", "activo", {}, doc).guardada, true);
+  assert.equal(cookies.leerCookie("estampa_pref_tema", doc), "oscuro");
+  assert.equal(cookies.leerCookie("estampa_metricas_uso", doc), "activo");
+
+  // Revocar opcionales purga las cookies opcionales previamente guardadas
+  const revocado = cookies.guardarConsentimiento({ preferencias: false, analitica: false }, {}, doc);
+  assert.equal(revocado.preferencias, false);
+  assert.equal(revocado.analitica, false);
+  assert.equal(cookies.leerCookie("estampa_pref_tema", doc), null);
+  assert.equal(cookies.leerCookie("estampa_metricas_uso", doc), null);
 });
