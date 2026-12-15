@@ -25,9 +25,10 @@
   <body>
     <div id="hdr" data-dyn></div>
     <main id="main" class="wrap" data-dyn></main>
-    <div class="foot2">
-      Estampa HN · Tienda de camisas personalizadas · Código: LEARN-CAP-0D656C92
-    </div>
+    <footer class="foot2">
+      Estampa HN · Tienda de camisas personalizadas · Código: LEARN-CAP-0D656C92 ·
+      <button type="button" id="openCookieSettingsBtn" class="foot-cookie-link">Configurar cookies</button>
+    </footer>
     <nav id="bottom" class="bottom" data-dyn aria-label="Navegación"></nav>
     <div id="overlay" data-dyn></div>
     <div id="toasts" data-dyn aria-live="polite"></div>
@@ -35,16 +36,35 @@
       id="cookieBanner"
       class="cookie-banner"
       role="region"
-      aria-label="Aviso de cookies"
+      aria-label="Aviso y configuración de cookies"
       hidden
-      style="position:fixed;left:12px;right:12px;bottom:74px;z-index:950;max-width:760px;margin:0 auto;padding:12px 16px;border-radius:12px;background:#14213d;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.28);display:none;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;"
     >
-      <span style="flex:1 1 280px;line-height:1.4;">
-        Usamos cookies estrictamente necesarias (SameSite=Strict) para proteger tu sesión y preferencias de tienda.
-      </span>
-      <div style="display:flex;gap:8px;flex-shrink:0;">
-        <button type="button" class="btn sm" data-cookie-act="essential" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);">Solo esenciales</button>
-        <button type="button" class="btn sm pri" data-cookie-act="accept">Aceptar todas</button>
+      <div class="cookie-banner__row">
+        <span style="flex:1 1 300px;line-height:1.45;">
+          Utilizamos cookies estrictamente necesarias (sesión, carrito y registro de consentimiento) y cookies opcionales de preferencias y analítica bajo bloqueo previo (Política v2026.1).
+        </span>
+        <div class="cookie-banner__actions">
+          <button type="button" class="cookie-btn-eq" data-cookie-act="accept">Aceptar todo</button>
+          <button type="button" class="cookie-btn-eq" data-cookie-act="reject">Rechazar opcionales</button>
+          <button type="button" class="cookie-btn-eq" data-cookie-act="toggle-config" aria-expanded="false" aria-controls="cookieConfigPanel">Configurar</button>
+        </div>
+      </div>
+      <div id="cookieConfigPanel" class="cookie-config-panel" hidden>
+        <label class="cookie-config-item">
+          <input type="checkbox" checked disabled />
+          <span><strong>Estrictamente necesarias (siempre activas):</strong> sesión de Supabase, estado del carrito y registro de consentimiento.</span>
+        </label>
+        <label class="cookie-config-item">
+          <input type="checkbox" id="chkCookiePreferencias" />
+          <span><strong>Preferencias visuales:</strong> recuerda filtros y ajustes de visualización de la tienda.</span>
+        </label>
+        <label class="cookie-config-item">
+          <input type="checkbox" id="chkCookieAnalitica" />
+          <span><strong>Analítica de uso:</strong> métricas anónimas de rendimiento y navegación.</span>
+        </label>
+        <div style="display:flex;justify-content:flex-end;">
+          <button type="button" class="cookie-btn-eq" data-cookie-act="save-config">Guardar preferencias</button>
+        </div>
       </div>
     </aside>
     <script id="seed-data" type="application/json">
