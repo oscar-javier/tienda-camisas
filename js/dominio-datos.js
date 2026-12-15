@@ -793,7 +793,14 @@
       isv: desglose.isv,
       earn: usuario ? desglose.earn : 0,
       pay,
-      status: pay.method === "card" ? "Pagado" : pay.method === "transfer" ? "Pendiente de pago" : "Contra entrega",
+      status:
+        pay.method === "card"
+          ? pay.paymentStatus === "pagado"
+            ? "Pagado"
+            : "Pendiente de pago"
+          : pay.method === "transfer"
+            ? "Pendiente de pago"
+            : "Contra entrega",
     };
     db.orders.push(orden);
     registrarCanjePuntos(usuario, desglose.usedPts, numeroOrden, fechaOrden);
@@ -854,26 +861,37 @@
   }
   var validateContact = validarDatosContacto;
 
-  async function procesarPagoTarjeta(datosPago) {
-    const numeroLimpio = String(datosPago.card || "").replace(/\D/g, "");
-    if (!validarNumeroTarjetaLuhn(numeroLimpio)) return { ok: false, error: "Número de tarjeta inválido." };
-    if (!validarFechaVencimiento(datosPago.exp)) {
-      return { ok: false, error: "Fecha de vencimiento inválida o vencida (MM/AA)." };
+  var sanitizarMetadatosPago = window.EstampaCarrito.sanitizarMetadatosPago;
+
+  function descartarDatosTarjeta(datosPago) {
+    for (const campo of ["card", "exp", "cvv", "holder"]) {
+      if (datosPago) datosPago[campo] = "";
+      if (S.co) S.co[campo] = "";
+      const entrada = document.querySelector(`[data-in="${campo}"]`);
+      if (entrada) entrada.value = "";
     }
-    if (!/^\d{3,4}$/.test(String(datosPago.cvv || ""))) return { ok: false, error: "CVV inválido." };
-    if (String(datosPago.holder || "").trim().length < 2) {
-      return { ok: false, error: "Escribe el nombre que aparece en la tarjeta." };
+  }
+
+  async function procesarPagoTarjeta(datosPago, monto) {
+    const adaptador = typeof window !== "undefined" ? window.EstampaPagos : null;
+    if (!adaptador || typeof adaptador.tokenizarTarjeta !== "function") {
+      descartarDatosTarjeta(datosPago);
+      return { ok: false, error: "El simulador de pagos no está disponible." };
     }
-    if (!globalThis.FAST) await sleep(900);
-    if (numeroLimpio === TARJETAS_PRUEBA.rechazada) {
-      return { ok: false, error: "Pago rechazado por el banco emisor." };
+
+    let tokenizado;
+    try {
+      tokenizado = adaptador.tokenizarTarjeta(datosPago);
+    } finally {
+      descartarDatosTarjeta(datosPago);
     }
-    if (numeroLimpio === TARJETAS_PRUEBA.sinFondos) {
-      return { ok: false, error: "Fondos insuficientes." };
-    }
+    if (!tokenizado.ok) return tokenizado;
+    if (!globalThis.FAST) await sleep(400);
+    const confirmacion = await adaptador.confirmarPagoTokenizado(tokenizado.tokenPayload, { monto });
+    if (!confirmacion.ok) return confirmacion;
     return {
       ok: true,
-      pago: { method: "card", brand: detectarMarcaTarjeta(numeroLimpio), last4: numeroLimpio.slice(-4) },
+      pago: sanitizarMetadatosPago(confirmacion.pago),
     };
   }
 
@@ -908,13 +926,6 @@
       return { ok: false, error: "Selecciona un método de pago." };
     }
 
-    let registroPago = { method: pay.method, brand: "", last4: "" };
-    if (pay.method === "card") {
-      const resultadoPago = await procesarPagoTarjeta(pay);
-      if (!resultadoPago.ok) return resultadoPago;
-      registroPago = resultadoPago.pago;
-    }
-
     for (const itemCarrito of db.cart) {
       const prodLocal = obtenerProductoPorId(itemCarrito.pid);
       if (prodLocal && typeof prodLocal.stock === "number" && prodLocal.stock < itemCarrito.qty) {
@@ -940,6 +951,13 @@
       u: usuarioActual,
     });
 
+    let registroPago = sanitizarMetadatosPago({ method: pay.method });
+    if (pay.method === "card") {
+      const resultadoPago = await procesarPagoTarjeta({ ...pay }, desglosePreCheckout.total);
+      if (!resultadoPago.ok) return resultadoPago;
+      registroPago = resultadoPago.pago;
+    }
+
     let supabaseOrderId = null;
     const apiSupa = window.EstampaSupabase;
     if (usuarioActual && !S.qaRunning && apiSupa && typeof apiSupa.crearPedido === "function") {
@@ -958,13 +976,17 @@
         .filter(Boolean);
 
       if (itemsParaServidor.length) {
-        const estadoRemoto = registroPago.method === "card" ? "pagado" : "pendiente";
+        const estadoRemoto = "pendiente";
         const resRemoto = await apiSupa.crearPedido({
           items: itemsParaServidor,
           total: desglosePreCheckout.total,
           shipping_address: `${contactoLimpio.dept}, ${contactoLimpio.city} - ${contactoLimpio.addr}`,
           notes: `Cliente: ${contactoLimpio.name} | Tel: ${contactoLimpio.phone} | Pago: ${registroPago.method}`,
           status: estadoRemoto,
+          payment_reference: registroPago.paymentReference || null,
+          payment_provider: registroPago.provider || (registroPago.method === "card" ? "estampa_demo_simulator" : "manual"),
+          payment_status: "pendiente",
+          card_last4: registroPago.last4 || null,
         });
 
         if (!resRemoto.ok && !resRemoto.localOnly) {
